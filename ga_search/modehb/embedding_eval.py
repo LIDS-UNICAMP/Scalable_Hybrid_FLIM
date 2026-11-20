@@ -32,6 +32,8 @@ from typing import Any, Dict, List, Mapping, Optional
 
 import numpy as np
 import torch
+from sklearn.cluster import KMeans
+from sklearn.metrics import adjusted_rand_score
 
 __all__ = ["EmbeddingEvalConfig", "EmbeddingEvaluator", "linear_cka", "rankme", "effective_rank"]
 
@@ -289,8 +291,6 @@ class EmbeddingEvaluator:
         return float(overlap.mean())
 
     def _cluster_stability(self, a: torch.Tensor, b: torch.Tensor) -> float:
-        from sklearn.cluster import KMeans
-        from sklearn.metrics import adjusted_rand_score
         n = a.shape[0]
         k = min(self.cfg.cluster_k, n)
         if k < 2:

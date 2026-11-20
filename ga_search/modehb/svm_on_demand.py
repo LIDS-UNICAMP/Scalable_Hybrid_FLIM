@@ -23,6 +23,18 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
+from sklearn.decomposition import PCA
+from sklearn.metrics import balanced_accuracy_score, f1_score
+from sklearn.preprocessing import normalize
+from torch.utils.data import DataLoader
+
+from core.metrics import compute_metrics
+from core.svm import fit_svm, svm_protocol
+from ga_search import progressive_data as PD
+from ga_search.modehb import wandb_logger as WL
+from ga_search.modehb.pooling_head import CovReadout, gem_pool, tta_transforms
+from ga_search.modehb.run_search import load_config
+from ga_search.progressive_data import load_data
 
 
 HEAD_CHUNK = None     # images per forward in the head readout (None = loader batch)
@@ -55,8 +67,6 @@ def _resolve(args):
 
 def _test_loader(d):
     """Test-split loader built from the same dataset YAML (reporting only)."""
-    from torch.utils.data import DataLoader
-    from ga_search import progressive_data as PD
     ds = dict(d["dataset_config"])
     for k in ("images_dir", "masks_dir", "split_json"):
         if ds.get(k):
@@ -72,7 +82,6 @@ def _cov_features(enc, head, data, device, k=64, tta=1, pn=True, chunk=32, fit_m
     ``tta=8``: mean of the readout over pooling_head.tta_transforms(8) (rot90 x hflip; the
     CovReadout PCA is still fitted on the untransformed train images). ``pn=False``: no
     per-group signed-sqrt/L2 (the caller whitens instead)."""
-    from ga_search.modehb.pooling_head import CovReadout, tta_transforms
     views = tta_transforms(tta)
     enc.eval(), head.eval()
     xs, ys = {}, {}
@@ -100,8 +109,6 @@ CAT_MAX_DIM = 2000   # spf_grade.py MAX_DIM
 
 def pw_whiten(X_train, *others):
     """Copy of discovery eval/svm.py l.381-389: PCA-whitening with shrinkage + L2, fitted on train."""
-    from sklearn.decomposition import PCA
-    from sklearn.preprocessing import normalize
     pca = PCA().fit(X_train)
     s = (pca.explained_variance_ + PW_SHRINK * pca.explained_variance_.mean()) ** -0.5
     return [normalize(pca.transform(z) * s) for z in (X_train, *others)]
@@ -109,7 +116,6 @@ def pw_whiten(X_train, *others):
 
 def _gem_tta_blocks(encoder, x):
     """[B,C_i] per block: GeM p=3 of each block output, averaged over the 8 rot90 x flip views."""
-    from ga_search.modehb.pooling_head import gem_pool
     views = []
     for v in (x, x.flip(3)):
         for k in range(4):
@@ -160,9 +166,6 @@ GEM_TTA_CHUNK = 16   # images per forward (x8 views) in gem_tta_pw / cat_tta_pw
 
 
 def evaluate_checkpoint(ckpt_path, data, device, *, scaler=True, readout="head", C=100.0):
-    from core.metrics import compute_metrics
-    from core.svm import fit_svm, svm_protocol
-    from sklearn.metrics import balanced_accuracy_score, f1_score
     ck = torch.load(ckpt_path, map_location=device, weights_only=False)
     enc, head = ck["encoder"].to(device), ck["head"].to(device)
     if readout == "cov_head":
@@ -221,8 +224,6 @@ def main(argv=None):
         pass
     if not (args.checkpoint or args.artifact):
         ap.error("give --checkpoint and/or --artifact")
-    from ga_search.modehb.run_search import load_config
-    from ga_search.progressive_data import load_data
     cfg = load_config(args.config, args.dataset)
     d = {k: v for k, v in cfg["data"].items() if k not in ("ram_cache", "val_max_samples", "drop_last")}
     d.update(num_workers=args.num_workers, seed=cfg["seed"])
@@ -238,7 +239,6 @@ def main(argv=None):
                           **{k: v for k, v in res.items() if k != "genome"}}, default=str))
         if args.no_wandb:
             continue
-        from ga_search.modehb import wandb_logger as WL
         run = WL.ExternalEvalRun(parent, dataset=args.dataset, project=cfg["wandb"]["project"],
                                  entity=cfg["wandb"]["entity"],
                                  config={"checkpoint": path, "split_eval": args.split,

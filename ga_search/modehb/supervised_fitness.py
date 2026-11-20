@@ -11,6 +11,16 @@ import logging
 import time
 
 import numpy as np
+import torch
+from sklearn.covariance import LedoitWolf
+from sklearn.decomposition import PCA
+from sklearn.metrics import balanced_accuracy_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import normalize, StandardScaler
+from sklearn.svm import LinearSVC
+
+from core import metrics
+from core.svm import fit_svm
 
 log = logging.getLogger(__name__)
 
@@ -59,14 +69,11 @@ def whiten_features(Xtr, Xva, mode: str = "none"):
     ``pwlw``: Ledoit-Wolf covariance whitening, then L2-normalise; ``none``: unchanged."""
     if mode in (None, "none"):
         return Xtr, Xva
-    from sklearn.preprocessing import normalize
     if mode == "pw":
-        from sklearn.decomposition import PCA
         pca = PCA(svd_solver="full").fit(Xtr)
         s = (pca.explained_variance_ + 0.1 * pca.explained_variance_.mean()) ** -0.5
         return normalize(pca.transform(Xtr) * s), normalize(pca.transform(Xva) * s)
     if mode == "pwlw":
-        from sklearn.covariance import LedoitWolf
         cov = LedoitWolf().fit(Xtr)
         ev, U = np.linalg.eigh(cov.covariance_)
         ev = np.clip(ev, 1e-12, None)
@@ -85,9 +92,7 @@ def span_coordinates(Xtr, Xva, standardize: bool = True, device=None):
     instead of D. ``standardize`` applies the same StandardScaler as ``fit_svm(scaler=True)``'s Pipeline
     (fit on train, fit_transform == fit + transform) BEFORE the rotation. QR in fp64 on ``device``
     (default: CUDA when available, else CPU)."""
-    import torch
     if standardize:
-        from sklearn.preprocessing import StandardScaler
         sc = StandardScaler().fit(Xtr)
         Xtr, Xva = sc.transform(Xtr), sc.transform(Xva)
     dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
@@ -113,9 +118,6 @@ def svm_fitness(train_emb, train_y, val_emb, val_y, *, C: float = 100.0,
     train span): same dual problem, same support vectors/iterations, predictions equal up to ~1e-14
     in the decision values; the libsvm fit costs n instead of D per kernel product.
     """
-    from core.metrics import compute_metrics
-    from core.svm import fit_svm
-    from sklearn.metrics import balanced_accuracy_score
 
     if scaler not in ("none", "standard"):
         raise ValueError(f"scaler must be 'none' or 'standard', got {scaler!r}")
@@ -150,9 +152,6 @@ def svm_fitness(train_emb, train_y, val_emb, val_y, *, C: float = 100.0,
             # fast linear SVM for the search fitness (primal liblinear, one-vs-rest, squared hinge,
             # standardized features). Not the official libsvm/ovo protocol: official numbers come
             # from svm_on_demand on the final front.
-            from sklearn.pipeline import make_pipeline
-            from sklearn.preprocessing import StandardScaler
-            from sklearn.svm import LinearSVC
             clf = make_pipeline(StandardScaler(), LinearSVC(C=C, dual="auto", max_iter=1000, tol=1e-3))
             clf.fit(Xtr, ytr0)
         elif solver == "libsvm" and gram_reduce and Xtr.shape[1] > Xtr.shape[0]:
@@ -165,7 +164,7 @@ def svm_fitness(train_emb, train_y, val_emb, val_y, *, C: float = 100.0,
         pred = clf.predict(Xva)
     fit_s = time.perf_counter() - t0
 
-    m = compute_metrics(yva0, np.asarray(pred, dtype=np.int64), num_classes=len(labels))
+    m = metrics.compute_metrics(yva0, np.asarray(pred, dtype=np.int64), num_classes=len(labels))
     kappa = float(m["kappa"])
     f1 = float(m["f1"])
     if not np.isfinite(kappa):

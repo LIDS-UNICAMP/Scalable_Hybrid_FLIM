@@ -24,6 +24,8 @@ from typing import Iterable, Optional, Sequence
 import torch
 from torch import nn
 
+from ga_search.modehb.pooling_head import tta_transforms
+
 SO2_K = {1280: 48, 4096: 88}
 PCA_SEED = 0
 READOUT = "so2_4096_pca"
@@ -188,7 +190,6 @@ def fit_and_read(encoder: nn.Module, train_x: torch.Tensor, others: Iterable[tor
     ``tta`` > 1: média de z sobre as vistas de ``pooling_head.tta_transforms`` (só canal de teste).
     ``gap_head``: também devolve head(encoder(x)) (coluna aux GAP, tta 1).
     -> (So2Head, [z_train, z_other...], [gap_train, gap_other...] | None)."""
-    from ga_search.modehb.pooling_head import tta_transforms
     encoder.eval()
     if gap_head is not None:
         gap_head.eval()

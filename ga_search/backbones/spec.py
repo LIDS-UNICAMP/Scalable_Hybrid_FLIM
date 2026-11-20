@@ -19,6 +19,8 @@ import json
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
 
+from ga_search.modehb.ops_norm_act import inception_split as default_branches
+
 SCHEMA_BACKBONE = "backbone_spec/v1"
 SCHEMA_GROWTH = "growth_spec/v1"
 
@@ -261,7 +263,6 @@ class BackboneSpec:
 
     def normalize(self) -> "BackboneSpec":
         """Preenche ``branches`` do inception (partição explícita, entra no hash)."""
-        from ga_search.modehb.ops_norm_act import inception_split as default_branches
         for L in self.layers():
             if L.conv == "inception" and not L.branches:
                 L.branches = default_branches(int(L.channels))

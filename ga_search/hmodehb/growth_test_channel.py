@@ -21,6 +21,13 @@ import numpy as np
 import torch
 from torch import nn
 
+from ga_search.backbones.checkpoint import load_backbone
+from ga_search.hmodehb.growth_chain import fp32_reading, GrowthEvaluator
+from ga_search.hmodehb.integrity import file_sha256
+from ga_search.hmodehb.so2_head import So2Head
+from ga_search.modehb.supervised_fitness import svm_fitness
+from ga_search.modehb.svm_on_demand import _test_loader
+
 TEST_FILE = "test_orig.jsonl"
 
 
@@ -61,11 +68,6 @@ def main(argv=None) -> int:
     if (cfg.get("data") or {}).get("synthetic"):
         print("[test_channel] dados sintéticos: sem split de teste", flush=True)
         return 0
-    from ga_search.backbones.checkpoint import load_backbone
-    from ga_search.hmodehb.growth_chain import GrowthEvaluator, fp32_reading
-    from ga_search.hmodehb.integrity import file_sha256
-    from ga_search.modehb.supervised_fitness import svm_fitness
-    from ga_search.modehb.svm_on_demand import _test_loader
     gev = GrowthEvaluator(cfg, out / "eval_test_channel", g.get("debug_train"), g.get("debug_val"), v3=g.get("v3"))
     v3 = (g.get("v3") or {})
     ev = gev.ev
@@ -83,7 +85,6 @@ def main(argv=None) -> int:
                                        kappa_weight=1.0, max_train=ev.sv2["max_train"], seed=ev.seed)
         extra = {}
         if gev.readout != "head":            # growth v3 (1)(5): cabeça de 2ª ordem (PCA só no treino) + TTA8 + GAP aux
-            from ga_search.hmodehb.so2_head import So2Head
             saved = Path(r["checkpoint"]).parent / "so2_head.pt"
             sh = So2Head.from_payload(torch.load(saved, weights_only=False)) if saved.exists() else None
             # a cabeça SALVA com o modelo (a que a seleção usou); sem arquivo: re-ajuste no treino (registrado)

@@ -7,14 +7,18 @@ recorded separately in the output directory. Run from a protected main entry.
 """
 from __future__ import annotations
 
+import faulthandler
 import functools
+import gc
 import hashlib
 import json
 import os
-from pathlib import Path
+import signal
+import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 
 def main():
@@ -53,8 +57,6 @@ def main():
     import spifil.learner
     # Runtime-only equivalent scorer: retain all donors/patches, stream rows.
     spifil.learner.FisherScorer = StreamingFisherScorer
-    import faulthandler
-    import signal
 
     torch.set_num_threads(threads)
     torch.set_num_interop_threads(min(4, threads))
@@ -156,7 +158,6 @@ def main():
         finally:
             # Fitting leaves large dead distance buffers in CUDA's allocator.
             # Release only unused blocks; live encoder weights stay allocated.
-            import gc
             gc.collect()
             if torch.cuda.is_initialized():
                 torch.cuda.empty_cache()
@@ -172,7 +173,6 @@ def main():
                                                                       workers=dbcv_workers, progress=True))
 
     def monitor():
-        import subprocess
         processes = {}
         parent = psutil.Process()
         while not stop.wait(5):

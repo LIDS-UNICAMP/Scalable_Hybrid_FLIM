@@ -25,6 +25,8 @@ from __future__ import annotations
 import gc
 
 import torch
+from spifil.metrics import Euclidean, Mahalanobis
+from spifil.scoring import FisherScorer
 
 _ORIG = None
 STATS = {"fallbacks": 0, "cpu_fallbacks": 0}
@@ -52,7 +54,6 @@ def _free():
 def _row_source(metric, feats):
     """``(x, chunk)`` so that ``cdist(x[s:s+chunk], x)`` == ``metric.pairwise(feats, feats)[s:s+chunk]``,
     or ``(None, chunk)`` for an unknown metric (generic row-block ``pairwise``)."""
-    from spifil.metrics import Euclidean, Mahalanobis
     chunk = int(getattr(metric, "chunk_size", 4096) or 4096)
     if isinstance(metric, Euclidean):
         return feats, chunk
@@ -127,7 +128,6 @@ def _patched_call(self, patches, metric):
 def install() -> None:
     """Idempotent, process-local: wraps ``spifil.scoring.FisherScorer.__call__``."""
     global _ORIG
-    from spifil.scoring import FisherScorer
     if getattr(FisherScorer.__call__, "_modehb_oom_fallback", False):
         return
     _ORIG = FisherScorer.__call__

@@ -37,14 +37,22 @@ from __future__ import annotations
 import argparse
 import contextlib
 import copy
+import csv
+import faulthandler
+import gc
 import hashlib
+import itertools
 import json
 import math
 import os
+import re
+import signal
 import subprocess
 import sys
 import time
 import traceback
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -53,13 +61,40 @@ import numpy as np
 import torch
 import yaml
 from torch import nn
+from torch.utils.checkpoint import checkpoint
+from torch.utils.data import DataLoader, TensorDataset
 
-from ga_search.backbones import build as BB
-from ga_search.backbones import morphisms as MO
-from ga_search.backbones.spec import (BUDGETS, HARD_CAP, BackboneSpec, HeadSpec, InputSpec, LayerSpec,
-                                      StageSpec, band_of)
-from ga_search.hmodehb import fitness_v2 as FV
-from ga_search.hmodehb import integrity as I
+from ga_search.abstract_init.base import get_initializer, InitContext
+from ga_search.abstract_init.run_ablation import _Dispatch
+from ga_search.backbones import build as BB, checkpoint as CK, morphisms as MO, morphisms_v3 as MV3
+from ga_search.backbones.spec import (
+    BackboneSpec,
+    band_of,
+    BUDGETS,
+    HARD_CAP,
+    HeadSpec,
+    InputSpec,
+    LayerSpec,
+    StageSpec,
+)
+from ga_search.hmodehb import fitness_v2 as FV, integrity as I, run_hsearch as R, so2_head as SO2
+from ga_search.hmodehb.hevaluate import HEvaluator
+from ga_search.modehb import external_seed as ES, local_ae, modehb as M, ssl_trainers
+from ga_search.modehb.external_seed import ElementProtect
+from ga_search.modehb.ops_norm_act import DecorrelatedBatchNorm, ZCAWhitening
+from ga_search.modehb.pooling_head import EmbeddingHead
+from ga_search.modehb.run_search import (
+    _amp_kw,
+    _blas_threads,
+    _cap_cpu_threads,
+    _NullRun,
+    _set_dotted,
+    spifil_subset,
+    split_epochs,
+    _stratified_indices,
+)
+from ga_search.modehb.softhebb import fit_softhebb
+from ga_search.modehb.spifil_ops import SpifilOpsBlock, to_ops_spec
 
 BANDS = ("B0", "B1", "B2", "B3", "B4")
 GROWTH_CONFIG = Path(__file__).resolve().parents[1] / "config" / "hmodehb_b0b4" / "growth.yaml"
@@ -268,7 +303,6 @@ def recipe_optim(rec: dict, batch: int, steps_per_epoch: int, planned_epochs: in
 def _ssl_loader(ev, batch: int, seed: int):
     """growth v3.1: loader do SSL com o batch da receita e época = PASSADA COMPLETA do treino (sem o teto de
     imagens por época), shuffle semeado, drop_last (estatísticas de batch sem lote residual)."""
-    from torch.utils.data import DataLoader
     ds = ev.train_loader.dataset
     B = min(int(batch), len(ds))
     return DataLoader(ds, batch_size=B, shuffle=True, generator=torch.Generator().manual_seed(int(seed)),
@@ -317,7 +351,6 @@ def so2_on(gcfg: dict) -> bool:
 
 def gene_space(gcfg: dict) -> List[dict]:
     """Produto cartesiano dos genes v3 com lista (ordem fixa); gene ausente/escalar = fixo."""
-    import itertools
     genes = _v3(gcfg).get("genes") or {}
     keys = [k for k in ("ssl", "aug", "whiten_new", "softhebb", "spifil_images_per_class", "spifil_n_superpixels")
             if isinstance(genes.get(k), list) and genes[k]]
@@ -394,7 +427,6 @@ def _promo(gcfg: dict) -> dict:
 
 
 def _free(dev, on: bool = True) -> None:
-    import gc
     gc.collect()
     if on and getattr(dev, "type", str(dev)) == "cuda" and torch.cuda.is_available():
         torch.cuda.empty_cache()
@@ -408,7 +440,6 @@ class _FrozenStats:
     num_batches_tracked restaurado -> as estatísticas correntes são atualizadas uma única vez, como sem checkpoint."""
 
     def __init__(self, mod: nn.Module):
-        from ga_search.modehb.ops_norm_act import DecorrelatedBatchNorm
         self.mods = [m for m in mod.modules() if isinstance(m, _STAT_MODS + (DecorrelatedBatchNorm,))]
 
     def __enter__(self):
@@ -477,7 +508,6 @@ ACTPOOL_CHUNK = 16
 
 
 def _fusable(blk) -> bool:
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock
     return (type(blk) is SpifilOpsBlock and isinstance(blk.dropout, nn.Identity)
             and not any(True for _ in blk.activation.parameters()) and not any(True for _ in blk.pool.parameters())
             and (blk.skip is None or isinstance(blk.skip, nn.Identity)))
@@ -496,7 +526,6 @@ class _CkptSequential(nn.Sequential):
     """``nn.Sequential`` com os MESMOS filhos e nomes ('0.conv.weight'...), checkpoint por bloco no treino."""
 
     def forward(self, x):
-        from torch.utils.checkpoint import checkpoint
         if not (self.training and torch.is_grad_enabled()):
             return super().forward(x)
         for blk in self:
@@ -659,7 +688,6 @@ _GIB = 1024 ** 3
 
 
 def _parse_gib(msg: str, pat: str) -> Optional[float]:
-    import re
     m = re.search(pat, msg)
     if not m:
         return None
@@ -734,7 +762,6 @@ def spec_from_layers(layers: List[LayerSpec], head: HeadSpec, dataset: str, imag
 
 
 def _head_spec(head: nn.Module) -> HeadSpec:
-    from ga_search.modehb.pooling_head import EmbeddingHead
     if not isinstance(head, EmbeddingHead):
         raise ChainError(f"cabeça {type(head).__name__} não suportada")
     bn = any(isinstance(m, nn.BatchNorm2d) for m in head.proj.modules())
@@ -777,7 +804,6 @@ def backbone_from_external_small(dataset: str, image_size: int, *, split: int = 
                                  head: Optional[HeadSpec] = None):
     """Semente "SPiFiL pequeno" (A2 ``seed_small``; FLIM L0 + LeJEPA de ``artifacts/external_ssl_pequeno``)
     com os PESOS importados (conv/bias) e cabeça >= 1280 nova (semente registrada)."""
-    from ga_search.modehb import external_seed as ES
     genome, blocks = ES.load_external_seed(dataset, None, split=split, seed=seed)
     layers = [_layer_from_effective(b["spec"]) for b in blocks]
     hs = head or HeadSpec(embed_dim=int(genome.get("embed_dim", 1280)), pooling=str(genome.get("pooling", "gem")))
@@ -813,9 +839,6 @@ class GrowthEvaluator:
 
     def __init__(self, cfg: dict, out_dir, debug_train: Optional[int] = None, debug_val: Optional[int] = None,
                  v3: Optional[dict] = None):
-        from ga_search.hmodehb.hevaluate import HEvaluator
-        from ga_search.modehb.run_search import _stratified_indices
-        from torch.utils.data import DataLoader, TensorDataset
         self.cfg = cfg
         self.ev = ev = HEvaluator(cfg, out_dir)
         if debug_train:                          # SÓ TESTE (como o A2): subconjunto estratificado do treino
@@ -843,7 +866,6 @@ class GrowthEvaluator:
             ev.return_pred = True
         self._last_head = None
         if self.readout != "head":
-            from ga_search.hmodehb import so2_head as SO2
             if self.readout != SO2.READOUT and not self.readout.startswith("so2_"):
                 raise FV.FitnessConfigError(f"v3.readout {self.readout!r} (head|so2_4096_pca)")
             self.fitness_spec["readout"] = self.readout
@@ -868,7 +890,6 @@ class GrowthEvaluator:
     def so2_read(self, model: BB.Backbone, others: Sequence[torch.Tensor] = (), tta: int = 1, gap: bool = False,
                  embed_batch_size: Optional[int] = None, head=None):
         """growth v3 (1): cabeça de 2ª ordem fixa (PCA SÓ no treino) -> (So2Head, [z_train, z_others...], gaps)."""
-        from ga_search.hmodehb import so2_head as SO2
         model.to(self.device)
         enc = nn.Sequential(*model.blocks)
         bs = int(embed_batch_size or self.ev.cfg["data"].get("batch_size", 64))
@@ -888,7 +909,6 @@ class GrowthEvaluator:
         """growth v3: kappa ORIG-val da cabeça antiga (GAP/proj) como coluna AUX; os carimbos de decisão não mudam."""
         if getattr(self, "readout", "head") == "head" or not getattr(self, "aux_gap_on", False):
             return None
-        from ga_search.modehb.run_search import _blas_threads
         saved = (list(self.ev._readouts), [dict(x) for x in self.ev._svm_stamps])
         try:
             model.to(self.device)
@@ -937,7 +957,6 @@ class GrowthEvaluator:
         return sv
 
     def score(self, model: BB.Backbone, embed_batch_size: Optional[int] = None) -> dict:
-        from ga_search.modehb.run_search import _blas_threads
         feats = self.features(model, embed_batch_size)
         with _blas_threads(self.ev._fitness_speed()["svm_blas_threads"]):
             return self.svm(feats)
@@ -948,8 +967,6 @@ class GrowthEvaluator:
         thread BLAS), então o resultado é idêntico; a ordem da saída é a da entrada.
         Workers = ``eval.svm_fitness.svm_workers`` (padrão min(#leituras, threads do torch)), limitado pela RAM
         (``svm_ram_gb``, como no ``run_search``)."""
-        from concurrent.futures import ThreadPoolExecutor
-        from ga_search.modehb.run_search import _blas_threads
         feats_list = list(feats_list)
         if not feats_list:
             return []
@@ -991,9 +1008,6 @@ class NewFilterInit:
     do consumidor (saída nova = 0) -> função preservada. Conv não densa / falha -> init PyTorch, registrada."""
 
     def __init__(self, gev: GrowthEvaluator, method: str, method_cfg: dict, ipc: int, seed: int):
-        from ga_search.abstract_init.base import get_initializer
-        from ga_search.abstract_init.run_ablation import _Dispatch
-        from ga_search.modehb.run_search import spifil_subset
         self.gev, self.method, self.seed = gev, method, int(seed)
         self.init = get_initializer(method, **dict(method_cfg or {}))
         k = min(int(ipc), int(gev.ev.spifil_k_max))
@@ -1011,8 +1025,6 @@ class NewFilterInit:
 
     def hook(self, parent: BB.Backbone, widened_prev: Dict[int, bool]):
         def fn(j: int, cb: nn.Module, out_local: List[int]):
-            from ga_search.abstract_init.base import InitContext
-            from ga_search.modehb.spifil_ops import to_ops_spec
             new_rows = [i for i, m in enumerate(out_local) if m < 0]
             conv = cb.conv
             rec = {"layer": int(j), "n_new": len(new_rows), "method": self.method, "n_fit": 0, "fallback": None}
@@ -1072,8 +1084,6 @@ class NewFilterInit:
     def _fit_rows(self, parent, j: int, conv: nn.Conv2d, rows: List[int], cin_par: int, k: int, prefix_mods, rec: dict,
                   tag: str = "") -> None:
         """v3.1: SPiFiL (A2) nas linhas ``rows`` de ``conv`` com um prefixo explícito (ex.: dwsep pointwise)."""
-        from ga_search.abstract_init.base import InitContext
-        from ga_search.modehb.spifil_ops import to_ops_spec
         prefix = nn.Sequential(*prefix_mods).to(self.gev.device).eval() if prefix_mods else None
         if prefix is not None:
             prefix.out_channels = cin_par
@@ -1115,8 +1125,6 @@ class NewFilterInit:
         complemento ortogonal do espaço delas (no espaço de pesos) e re-escalados à norma original: ajustados
         no RESÍDUO do que os filtros mantidos já cobrem."""
         def fn(j: int, conv: nn.Module, rows: List[int]):
-            from ga_search.abstract_init.base import InitContext
-            from ga_search.modehb.spifil_ops import to_ops_spec
             rec = {"layer": int(j), "n_new": len(rows), "method": self.method, "n_fit": 0, "fallback": None,
                    "target": tag}
             if not (isinstance(conv, nn.Conv2d) and conv.groups == 1) or not rows:
@@ -1234,19 +1242,16 @@ def _apply(res: MO.GrowthResult, op: dict, hook=None, fit_x=None) -> MO.GrowthRe
     if name == "add_skip_zero":
         return MO.add_skip_zero(res, int(o["layer"]))
     if name == "add_dense_layer":                  # growth v3.1 bloco 3: camada DenseNet (cat(H(x), x))
-        from ga_search.backbones import morphisms_v3 as MV3
         return MV3.add_dense_layer(res, int(o["at"]), int(o["growth"]), kernel=int(o.get("kernel", 3)),
                                    norm=str(o.get("norm", "batch")), act=str(o.get("act", "relu")),
                                    new_filters=hook, seed=int(o.get("seed", 0)))
     if name in ("cov_gate", "deepen_rezero"):      # growth v3.1: residual gated (covariância / ReZero), g = 0
-        from ga_search.backbones import morphisms_v3 as MV3
         return MV3.add_gated_residual(res, int(o["at"]), kernel=int(o.get("kernel", 3)),
                                       norm=str(o.get("norm", "zca" if name == "cov_gate" else "none")),
                                       act=str(o.get("act", "relu")),
                                       gate=str(o.get("gate", "channel" if name == "cov_gate" else "scalar")),
                                       tag=name, new_filters=hook, seed=int(o.get("seed", 0)), fit_x=fit_x)
     if name in ("inception_branch_add", "dense_concat", "replace_bad_filters"):
-        from ga_search.backbones import morphisms_v3 as MV3
         if name == "inception_branch_add":       # growth v3 (4a)
             return MV3.inception_branch_add(res, int(o["layer"]), int(o["kernel"]), int(o["channels"]),
                                             new_filters=hook, seed=int(o.get("seed", 0)))
@@ -1655,7 +1660,6 @@ def prune_redundant_new(res: MO.GrowthResult, gev: GrowthEvaluator, v3: dict, gc
     """v3.1 (pedido do usuário: mais superpixels -> mais filtros; a redundância sai DENTRO da rede): entre os canais
     NOVOS de cada bloco, os mortos (variância ~0) e os quase duplicados (|corr| > thr com qualquer canal) nas respostas
     de TREINO são PODADOS (exato: colunas 0 no consumidor). Nunca leva o filho abaixo da faixa-alvo (poda parcial)."""
-    from ga_search.backbones import morphisms_v3 as MV3
     pc = {**{"corr_thr": 0.95, "var_rel_eps": 1e-6, "n_images": 64}, **(v3.get("prune") or {})}
     lo = _band_bounds(band_of(_params(res)))[0]        # a poda nunca tira o filho da faixa que o plano atingiu
     log = []
@@ -1703,7 +1707,6 @@ def replace_bad_filters_data(res: MO.GrowthResult, j: int, nfi: NewFilterInit, r
     """growth v3 (4f): acha filtros mortos (variância ~0) ou quase duplicados (|corr| > thr) nas RESPOSTAS do bloco
     j (imagens de TREINO) e os troca por filtros SPiFiL ajustados no resíduo (complemento dos mantidos). NÃO
     preserva a função: quem decide é o WiSE com âncora = pai (alpha=0 = pai) e kappa >= pai."""
-    from ga_search.backbones import morphisms_v3 as MV3
     n_img = int(rcfg.get("n_images", 64))
     x = nfi.gev.ev.svm_train_x[:n_img]
     acts = _block_acts(res.child, j, x, nfi.gev.device)
@@ -1750,7 +1753,6 @@ def softhebb_new_filters(res: MO.GrowthResult, gev: GrowthEvaluator, scfg: dict,
     NOVAS e não nulas das convs densas (máscara toda False), sobre a entrada do bloco (prefixo congelado) nas
     imagens de TREINO, ANTES do AE/SSL. Convs zeradas (deepen_residual_zero) ficam intactas; as colunas do
     consumidor dos canais novos seguem 0 -> a preservação não muda (medida depois)."""
-    from ga_search.modehb.softhebb import fit_softhebb
     model = res.child
     n_img = int(scfg.get("n_images", 128))
     x = gev.ev.svm_train_x[:n_img].float()
@@ -1881,9 +1883,6 @@ def _global_ssl(gev: GrowthEvaluator, model: BB.Backbone, masks: dict, scale: fl
                 seed: int, mem: dict, *, resume: Optional[dict] = None, return_state: bool = False,
                 planned_epochs: Optional[int] = None) -> dict:
     """LeJEPA+SIGReg global (mesma chamada em f_low, no treino contínuo e na retomada de f_high)."""
-    from ga_search.modehb.external_seed import ElementProtect
-    from ga_search.modehb.run_search import _amp_kw, _NullRun
-    from ga_search.modehb.ssl_trainers import train_global_ssl
     ev, dev = gev.ev, gev.device
     tr = gev.cfg["train"]
     enc = (_CkptSequential if mem["grad_checkpoint"] else nn.Sequential)(*model.blocks)
@@ -1947,7 +1946,7 @@ def _global_ssl(gev: GrowthEvaluator, model: BB.Backbone, masks: dict, scale: fl
         try:
             with ElementProtect(enc, _masks_under(masks, "blocks."), scale), \
                     ElementProtect(model.head, _masks_under(masks, "head."), scale):
-                ssl_log = train_global_ssl(enc, head_for_ssl, loader, gcfg.get("ssl", "lejepa"), gcfg.get("reg", "sigreg"),
+                ssl_log = ssl_trainers.train_global_ssl(enc, head_for_ssl, loader, gcfg.get("ssl", "lejepa"), gcfg.get("reg", "sigreg"),
                                            epochs, lr, lr, [], dev, _NullRun(), int(seed), lam,
                                            max_steps_per_epoch=tr.get("max_steps_per_epoch"), conv_lr_scale=1.0,
                                            progress=f"[ssl] {epochs} ép.", **{"projector": False, **amp_kw, **extra})
@@ -2041,10 +2040,6 @@ def train_child(gev: GrowthEvaluator, res: MO.GrowthResult, fidelity: int, gcfg:
     growth_fix6: ``epochs=(ae, ssl)`` força a divisão (padrão: ``split_epochs(fidelity)``; o treino contínuo de
     referência da retomada usa (ae(f_low), f_high - ae(f_low))). ``capture`` (dict) recebe o estado de retomada:
     pesos treinados PRÉ-WiSE, âncora, máscaras e o estado do SSL (AdamW/RNG/passo)."""
-    from ga_search.modehb.external_seed import ElementProtect
-    from ga_search.modehb.local_ae import train_local_ae
-    from ga_search.modehb.run_search import _amp_kw, _NullRun, split_epochs
-    from ga_search.modehb import modehb as M
     ev, dev = gev.ev, gev.device
     tr = gev.cfg["train"]
     mem = _mem(gcfg)
@@ -2083,7 +2078,7 @@ def train_child(gev: GrowthEvaluator, res: MO.GrowthResult, fidelity: int, gcfg:
         pre_ae = {k: v.detach().clone() for k, v in blk.state_dict().items()} \
             if akw.get("diverge_ratio") is not None else None
         with ElementProtect(blk, _masks_under(masks, f"blocks.{j}."), scale):
-            ae = train_local_ae(prefix, ae_blk, ae_loader, gcfg.get("ae_target", "pixel"), ae_ep,
+            ae = local_ae.train_local_ae(prefix, ae_blk, ae_loader, gcfg.get("ae_target", "pixel"), ae_ep,
                                 float(gcfg.get("lr_ae", tr.get("lr_ae", 1e-3))), dev, run, int(seed) + j,
                                 conv_lr_scale=1.0, decoder_warmup_frac=M.AE_WARMUP_FRAC[gcfg.get("ae_schedule", "joint")],
                                 progress=f"[ae] bloco {j}", **_amp_kw(ev), **akw)
@@ -2168,7 +2163,6 @@ def _zca_refit(gev: GrowthEvaluator, model: BB.Backbone, blocks: Sequence[int], 
     """v3.1 (whitening.md): ZCA estatística dos blocos NOVOS re-ajustada nas respostas de TREINO depois do AE/SSL
     (a conv mudou; o branqueamento congelado do morfismo ficou velho). O WiSE mistura também mu/W: alpha=0
     devolve o branqueamento do pai/morfismo bit a bit."""
-    from ga_search.modehb.ops_norm_act import ZCAWhitening
     n = int(_v3(gcfg).get("zca_refit_images", 256))
     x = gev.ev.svm_train_x[:n]
     dev = gev.device
@@ -2242,7 +2236,6 @@ RESUME_FILE = "resume_state.pt"
 def resume_extra_epochs(fid_low: int, fid_high: int, gcfg: dict, train_cfg: Optional[dict] = None) -> int:
     """Épocas de SSL que a retomada acrescenta: fid_high - fid_low ("fid_diff", padrão: o nó termina com
     ae(f_low) + ssl(f_low) + (f_high - f_low) = f_high épocas) ou ssl(f_high) - ssl(f_low) ("ssl_diff")."""
-    from ga_search.modehb.run_search import split_epochs
     if _promo(gcfg)["extra_epochs"] == "ssl_diff":
         sp = (train_cfg or {}).get("ae_ssl_split", [1, 2])
         return max(0, split_epochs(fid_high, sp)[1] - split_epochs(fid_low, sp)[1])
@@ -2557,7 +2550,6 @@ class GrowthChain:
         rows = []
         reg = sc.get("registry")
         if reg and Path(reg).exists():
-            import csv
             for r in csv.DictReader(open(reg)):
                 if r["dataset"] == ds and r["regua"] == sc.get("regua", "ORIG") and r["faixa"] in sc.get("bands", ["B0"]) \
                         and r.get("checkpoint") and r.get("utilizavel", "sim") == "sim":
@@ -2657,7 +2649,6 @@ class GrowthChain:
                     out["retry_of"] = retry_of
                     I.atomic_write_json(ndir / "result.json", _jsonable(out))
                 if os.environ.get("GROWTH_CRASH") == f"{node}:f{fid}":      # SÓ TESTE: kill -9 real
-                    import signal
                     os.kill(os.getpid(), signal.SIGKILL)
                 return out
             except PreservationViolated as exc:
@@ -3143,7 +3134,6 @@ def _save_so2(model, ndir: Path, out: dict) -> None:
 
 # ═════════════════════════════════════════════════════════════════ checkpoint helpers
 def BB_save(model: BB.Backbone, path) -> dict:
-    from ga_search.backbones import checkpoint as CK
     try:
         return CK.save_backbone(model, path, torchscript=True)
     except Exception:                        # trace falhou (op não traçável): salva sem TorchScript
@@ -3151,13 +3141,11 @@ def BB_save(model: BB.Backbone, path) -> dict:
 
 
 def BB_load(path, expected_sha256=None):
-    from ga_search.backbones import checkpoint as CK
     return CK.load_backbone(path, expected_sha256=expected_sha256)
 
 
 def _is_backbone_ckpt(path) -> bool:
     try:
-        import zipfile
         with zipfile.ZipFile(path) as z:      # sem desserializar: procura a string do formato no pickle
             return any(n.endswith("data.pkl") and b"backbone_ckpt/v1" in z.read(n) for n in z.namelist())
     except Exception:
@@ -3177,7 +3165,6 @@ def load_growth_config(path=None, overrides=()) -> dict:
         for k, v in raw.items():
             g[k] = {**g[k], **v} if isinstance(g.get(k), dict) and isinstance(v, dict) else v
     for item in overrides or ():
-        from ga_search.modehb.run_search import _set_dotted
         _set_dotted(g, item)
     if g["protect"] not in PROTECT_SCALE:
         raise ValueError(f"protect {g['protect']!r}")
@@ -3187,7 +3174,6 @@ def load_growth_config(path=None, overrides=()) -> dict:
 
 
 def build_cfg(dataset: str, seed: int, overrides=(), out_dir=None) -> dict:
-    from ga_search.hmodehb import run_hsearch as R
     cfg = R.load_hconfig("A", dataset, seed, list(overrides))
     cfg["output_dir"] = str(out_dir or f"artifacts/hmodehb_b0b4/growth/{dataset}/seed{seed}")
     cfg["hmodehb"]["kind"] = KIND
@@ -3209,9 +3195,6 @@ def parse_args(argv=None):
 
 
 def main(argv=None):
-    from ga_search.modehb.run_search import _cap_cpu_threads
-    import faulthandler
-    import signal
     # growth_fix7: `kill -USR1 <pid>` despeja a pilha Python de TODAS as threads no log (stderr) sem parar o
     # processo -> diagnóstico de fase "parada" sem py-spy/ptrace (athena).
     faulthandler.register(signal.SIGUSR1, all_threads=True, chain=False)

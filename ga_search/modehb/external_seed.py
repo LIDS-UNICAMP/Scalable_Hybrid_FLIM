@@ -55,6 +55,11 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import torch
 from torch import nn
+from torch.optim.optimizer import register_optimizer_step_post_hook, register_optimizer_step_pre_hook
+
+from flim.progressive import InfeasibleCandidate
+from ga_search.modehb.spifil_ops import fit_ops_block, SpifilOpsBlock, to_ops_spec
+from ga_search.modehb.strata import spifil_budget
 
 LAYER_KEYS = ("channels", "kernel", "conv", "residual", "activation", "norm", "pool", "softhebb")
 DEFAULT_GENES = dict(ssl="lejepa", reg="sigreg", embed_dim=1280, pooling="gem", ae_target="pixel",
@@ -168,7 +173,6 @@ def _genome(active: List[dict], genes: dict, seed: int, marker: dict, n_layers: 
 
 
 def build_blocks(block_states: Sequence[dict], device=None) -> nn.Sequential:
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock
     blocks = []
     for b in block_states:
         blk = SpifilOpsBlock(b["spec"], b["spec"]["in_channels"])
@@ -270,7 +274,6 @@ def seed_genomes(info: Optional[dict], seed: int, *, n_classes: int = 0, choices
     variants deeper than ``max_depth`` or without a feasible k are skipped (warning)."""
     if not info or not info.get("layers"):
         return []
-    from ga_search.modehb.strata import spifil_budget
     prot = info["genes"]["protect"]
     prot = list(prot) if isinstance(prot, (list, tuple)) else [prot]
     out = []
@@ -323,14 +326,12 @@ def morph_layer_map(parent: dict, child: dict, info: dict) -> list:
 
 # ─────────────────────────────────────────────────────────────── function-preserving morphisms
 def _plain(block) -> bool:
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock
     return (isinstance(block, SpifilOpsBlock) and isinstance(block.conv, nn.Conv2d) and block.conv.groups == 1
             and block.conv.bias is not None and isinstance(block.norm, nn.Identity) and block.skip is None)
 
 
 def _nonneg(block) -> bool:
     """Output >= 0 (relu, then max/avg pool or none), so an identity relu layer is exact on it."""
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock
     return isinstance(block, SpifilOpsBlock) and isinstance(block.activation, nn.ReLU) and block.skip is None
 
 
@@ -408,7 +409,6 @@ def widen_block(parent_block, in_map: Sequence[int], cout: int, kernel: Optional
 
 
 def _new_ops_block(L: dict, cin: int, device=None):
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock, to_ops_spec
     blk = SpifilOpsBlock(to_ops_spec(L, cin), cin)
     return blk if device is None else blk.to(device)
 
@@ -528,13 +528,11 @@ def preservation_error(parent_blocks: Sequence[nn.Module], grown: Grown, x: torc
 
 def fit_new_filters(prefix, samples, L: dict, cin: int, n_new: int, kernel: int, cfg: dict):
     """SPiFiL (spifil_ops.fit_ops_block, exact-width allocator) for ``n_new`` new filters on ``prefix``."""
-    from ga_search.modehb.spifil_ops import fit_ops_block, to_ops_spec
     spec = to_ops_spec({**L, "channels": int(n_new), "kernel": int(kernel), "pool": "none", "residual": False,
                         "norm": "none"}, cin)
     blk, _ = fit_ops_block(prefix, samples, spec, cfg, exact_width=True)
     w, b = blk.conv.weight.detach(), blk.conv.bias.detach()
     if int(w.shape[0]) != int(n_new):
-        from flim.progressive import InfeasibleCandidate
         raise InfeasibleCandidate(f"SPiFiL new filters: got {w.shape[0]} != {n_new}")
     return w, b
 
@@ -565,8 +563,6 @@ class ElementProtect:
 
     def __enter__(self):
         if self.entries:
-            from torch.optim.optimizer import (register_optimizer_step_post_hook,
-                                               register_optimizer_step_pre_hook)
             self._hooks = [register_optimizer_step_pre_hook(self._pre), register_optimizer_step_post_hook(self._post)]
         return self
 

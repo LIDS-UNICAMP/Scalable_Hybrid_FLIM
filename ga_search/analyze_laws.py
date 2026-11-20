@@ -53,7 +53,9 @@ import yaml
 from scipy import stats
 from scipy.optimize import curve_fit
 
+from ga_search import data, space
 from ga_search.constants import GA_CONFIG, NAN, RUN, SIGN
+from ga_search.evaluate import EvalContext, evaluate_config
 
 
 # ----------------------------------------------------------------------------- ajustes
@@ -539,8 +541,6 @@ def law_stability(D, L):
 
 
 def law_transfer(D, L):
-    from ga_search import data, space
-    from ga_search.evaluate import EvalContext, evaluate_config
     path, ga, cdir, runs = D["out"] / "transfer.csv", D["ga"], D["cfg_dir"], D["runs"]
     done = _csv(path)
     seen = set(zip(done["source"], done["target"], done["pct"], done["split"])) if len(done) else set()

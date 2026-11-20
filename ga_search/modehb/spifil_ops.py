@@ -78,10 +78,27 @@ import time
 
 import numpy as np
 import torch
+from spifil import ArchSpec, LayerSpec, Learner, SpifilConvBlock, UniformAllocator
+from spifil.learner import CancelLayerException, LayerState
+from spifil.nn.builder import build_filters
+from spifil.selection import candidate_order
+from spifil.types import PatchSet
 from torch import nn
 from torch.nn import functional as F
 
-from ga_search.modehb.ops_norm_act import ACTIVATIONS, NORMS, InceptionConv, make_act, make_norm
+from flim import spifil
+from flim.progressive import _fingerprint, InfeasibleCandidate
+from flim.spifil import BudgetExhausted, build_layer0, Cropped, Trunk
+from ga_search.modehb.ops_norm_act import (
+    ACTIVATIONS,
+    inception_split,
+    InceptionConv,
+    make_act,
+    make_norm,
+    NORMS,
+)
+from ga_search.modehb.spifil_oom import install as _install_oom_fallback
+from src.models.models import init_weights_he
 
 SPIFIL_OPS_KERNELS = (1, 3, 5, 7)
 SPIFIL_OPS_CONVS = ("conv", "pointwise", "depthwise", "dwsep", "inception")
@@ -162,7 +179,6 @@ def _library_pool(kind: str):
     """The SPiFiL library's own pool geometry (3x3, stride 2, pad 1)."""
     if kind == "none":
         return None
-    from spifil import LayerSpec, SpifilConvBlock
     return SpifilConvBlock._make_pool(LayerSpec(pool_type=kind, pool_size=3, pool_stride=2))
 
 
@@ -228,7 +244,6 @@ class SpifilOpsBlock(nn.Module):
 def random_twin_ops(effective_spec: dict, seed: int, *, in_channels: int | None = None,
                     device=None) -> SpifilOpsBlock:
     """He-initialized block with EXACTLY the module structure of ``effective_spec``."""
-    from src.models.models import init_weights_he
     spec = dict(effective_spec)
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(int(seed))
@@ -279,7 +294,6 @@ class AutoAllocator:
         self.used_exact = False
 
     def __call__(self, layer, spec, patches, scores):
-        from spifil import UniformAllocator
         n_cls = len(torch.unique(patches.labels))
         if 0 < int(spec.out_channels) < n_cls:
             self.used_exact = True
@@ -297,25 +311,20 @@ class _SkipEncode:
     layer, never re-score. Weights/bias are bit-identical (installed before the cut)."""
 
     def after_model_build(self, learner):
-        from spifil.learner import CancelLayerException
         raise CancelLayerException
 
 
 def _learner(features, seeds, data, in_ch, kernel, out_ch, device, budget_check, allocator=None,
              cbs=()):
-    from spifil import ArchSpec, LayerSpec, Learner
-    from spifil.learner import LayerState
-    from flim.spifil import GrowOneLayer
     spec = LayerSpec(kernel_size=int(kernel), out_channels=int(out_ch),
                      pool_type="none", pool_stride=1, relu=False)
     learner = Learner(data, ArchSpec(layers=[spec]), color=_Bands(in_ch), allocator=allocator,
-                      strategy=GrowOneLayer(budget_check), device=device, cbs=cbs)
+                      strategy=spifil.GrowOneLayer(budget_check), device=device, cbs=cbs)
     learner.state[0] = LayerState(features=[f.to(device) for f in features], seeds=list(seeds))
     return learner
 
 
 def _budget(learner, budget_check, where):
-    from flim.spifil import BudgetExhausted
     learner.extract_layer_patches(0)
     patches = learner.state[0].patches
     n, d = len(patches), int(patches.feats.shape[1])
@@ -346,8 +355,6 @@ def fit_dense(features, seeds, data, in_ch, kernel, out_ch, *, device, budget_ch
         # (then ZCA/DBN on all-zero features -> NaN). Same APPROXIMATION as fit_depthwise:
         # z-score statistics over all ranked candidate patches; the selected patch is the
         # library's own pick. Only taken for out_channels == 1.
-        from spifil.nn.builder import build_filters
-        from spifil.types import PatchSet
         st = learner.state[0]
         cands = st.patches.select(st.ranks > 0)
         bank = build_filters(PatchSet.cat([learner.selected, cands]), learner.spec(1),
@@ -369,9 +376,6 @@ def fit_depthwise(features, seeds, data, in_ch, kernel, mult, *, device, budget_
     ``build_filters`` statistics over all of the channel's seed patches. Returns
     ``(weight (in_ch*mult, 1, k, k), bias, n, d)`` in grouped-conv channel order.
     """
-    from spifil.nn.builder import build_filters
-    from spifil.selection import candidate_order
-    from spifil.types import PatchSet
     ws, bs, n, d = [], [], 0, 0
     for c in range(int(in_ch)):
         feats_c = [f[c:c + 1] for f in features]
@@ -387,7 +391,6 @@ def fit_depthwise(features, seeds, data, in_ch, kernel, mult, *, device, budget_
         mask = learner.component_for(1, "selector")(cands, cranks, n_per_class)
         picks = mask.nonzero(as_tuple=True)[0]
         if picks.numel() != mult:
-            from flim.progressive import InfeasibleCandidate
             raise InfeasibleCandidate(f"depthwise channel {c}: selected {picks.numel()} != {mult}")
         selected = cands.select(picks[candidate_order(cands.select(picks), cranks[picks])])
         bank = build_filters(PatchSet.cat([selected, cands]), spec,
@@ -441,9 +444,6 @@ def fit_ops_block(prefix, samples, ops_spec, config, *, prefix_id=None, exact_wi
     Returns ``(SpifilOpsBlock, provenance)``; ``provenance["effective_spec"]`` is the
     spec ``random_twin_ops`` needs for an exact twin.
     """
-    from flim.progressive import InfeasibleCandidate, _fingerprint
-    from flim.spifil import Cropped, Trunk, build_layer0
-    from ga_search.modehb.spifil_oom import install as _install_oom_fallback
     _install_oom_fallback()          # Fisher scorer: blocked recompute only on CUDA OOM
     spec, cfg = dict(ops_spec), dict(config)
     if not ops_supported(spec):
@@ -497,7 +497,6 @@ def fit_ops_block(prefix, samples, ops_spec, config, *, prefix_id=None, exact_wi
             stages["conv"] = {"N": n, "D": d, "exact_small_width": exact_small,
                               "single_filter_stats_all_seeds": fit_dense.last_single_filter_fix}
         elif kind == "inception":
-            from ga_search.modehb.ops_norm_act import inception_split
             branches = []
             pooled = None
             for name, bk, share in inception_split(spec["channels"]):

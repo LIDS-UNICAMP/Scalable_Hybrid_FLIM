@@ -58,6 +58,17 @@ from pathlib import Path  # noqa: E402
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
+from torch.utils.data import DataLoader, TensorDataset
+
+import ga_search.modehb.init as I
+from flim.progressive import InfeasibleCandidate
+from ga_search.abstract_init.base import get_initializer, InitBudget, InitContext, TrainData
+from ga_search.abstract_init.genomes import get_genome
+from ga_search.abstract_init.spifil0 import Spifil0Data
+from ga_search.modehb.modehb import _is_oom
+from ga_search.modehb.run_search import _blas_threads, Evaluator, load_config, _stratified_indices
+from ga_search.modehb.spifil_ops import ops_repair
+from ga_search.modehb.supervised_fitness import svm_fitness
 
 VERSION = "1.0.0"
 DEFAULT_CONFIG = "ga_search/config/modehb/search_v3.yaml"
@@ -155,8 +166,6 @@ def _ruler_cfg(ruler: str, base: dict) -> dict:
 
 def measure(ev, encoder, head, ruler: str) -> dict:
     """κ de validação numa régua, no encoder/head dados (mesmas funções do Evaluator; SVM = core.svm.fit_svm)."""
-    from ga_search.modehb.run_search import _blas_threads
-    from ga_search.modehb.supervised_fitness import svm_fitness
     sv = ev.cfg["eval"]["svm_fitness"]
     encoder.to(ev.device), head.to(ev.device)
     t0 = time.time()
@@ -191,7 +200,6 @@ KNOWN_SUPPORTED = {"spifil3": ("conv", "pointwise"), "spifil3_rand": ("conv", "p
 
 def applicability(initializer, genome: dict) -> list[str]:
     """Camadas que o inicializador NÃO sabe inicializar (lista vazia = aplicável)."""
-    from ga_search.modehb.spifil_ops import ops_repair
     conv_ok = getattr(initializer, "supported_convs", None) or KNOWN_SUPPORTED.get(initializer.name)
     bad = []
     for i, L in enumerate(genome["layers"][:int(genome["depth"])]):
@@ -216,7 +224,6 @@ class _Dispatch:
         self.calls = 0
 
     def train_data(self, donors):
-        from ga_search.abstract_init.base import TrainData
         ev = self.ev
         X, Y = ev.svm_train_x, ev.svm_train_y
         bs = int(ev.cfg["data"].get("batch_size", 64))
@@ -236,7 +243,6 @@ class _Dispatch:
                          mask_policy="no_mask" if lf else "mask")
 
     def __call__(self, genome, layer_idx, prefix, samples, config, prefix_id=None):
-        from ga_search.abstract_init.base import InitBudget, InitContext
         ev = self.ev
         self.calls += 1
         ctx = InitContext(seed=int(genome.get("seed", 0)) + int(layer_idx), device=ev.device,
@@ -248,7 +254,6 @@ class _Dispatch:
 
     @contextlib.contextmanager
     def active(self):
-        import ga_search.modehb.init as I
         old = I.init_block
         I.init_block = self
         try:
@@ -269,7 +274,6 @@ class Runner:
 
     # -- config / evaluator
     def build_cfg(self):
-        from ga_search.modehb.run_search import load_config
         a = self.args
         cfg = load_config(a.config, a.dataset, None, a.set)
         cfg["output_dir"] = str(self.out)
@@ -291,7 +295,6 @@ class Runner:
         for spec in a.inits:
             name, kw = parse_init(spec)
             if name == "s0data":
-                from ga_search.abstract_init.spifil0 import Spifil0Data
                 need.append(Spifil0Data(**kw).ipc_for(n_cls))
         ch = sorted(set(int(c) for c in cfg["search"].get("spifil_images_choices", [1, 2, 4, 8, 16, 32])) | set(need))
         cfg["search"]["spifil_images_choices"] = ch
@@ -301,11 +304,9 @@ class Runner:
     def evaluator(self):
         if self.ev is not None:
             return self.ev
-        from ga_search.modehb.run_search import Evaluator, _stratified_indices
-        from torch.utils.data import DataLoader, TensorDataset
         torch.multiprocessing.set_sharing_strategy("file_system")
         self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / "config_resolved.yaml").write_text(__import__("yaml").safe_dump(self.cfg, sort_keys=False))
+        (self.out / "config_resolved.yaml").write_text(yaml.safe_dump(self.cfg, sort_keys=False))
         _seed_everything(int(self.cfg["seed"]))
         ev = Evaluator(self.cfg, self.out)
         a = self.args
@@ -345,7 +346,6 @@ class Runner:
 
     # -- um run
     def genome_for(self, item):
-        from ga_search.abstract_init.genomes import get_genome
         ev = self.evaluator()
         info = get_genome(item["genome"], self.args.dataset, n_classes=len(ev.spifil_pool),
                           choices=self.cfg["search"]["spifil_images_choices"],
@@ -386,7 +386,6 @@ class Runner:
                 ctx["twin_of"] = src_name
                 twin = src_name
         else:
-            from ga_search.abstract_init.base import get_initializer
             initializer = get_initializer(iname, **ikw)
             genome["init"] = "spifil"
             if hasattr(initializer, "genome_overrides"):
@@ -394,7 +393,6 @@ class Runner:
             bad = applicability(initializer, genome)
             if bad:
                 return {"status": "not_applicable", "reason": f"{iname} não inicializa {bad}"}
-            from ga_search.abstract_init.base import InitBudget
             dispatch = _Dispatch(ev, initializer, InitBudget(max_seconds=float(a.init_max_seconds)))
         seed = int(item["seed"])
         _seed_everything(seed)
@@ -466,8 +464,6 @@ class Runner:
         return rec
 
     def execute(self, item):
-        from flim.progressive import InfeasibleCandidate
-        from ga_search.modehb.modehb import _is_oom
         a = self.args
         name = item["name"]
         for attempt in range(int(a.oom_retries) + 1):

@@ -21,9 +21,17 @@ import torch
 from torch import nn
 
 from ga_search.backbones.build import Backbone, LowRankHead
-from ga_search.backbones.morphisms import (GrowthResult, MorphismError, NotExactError, _compose, _fill_block,
-                                          _fill_head, _prefixed)
-from ga_search.backbones.spec import OpRecord
+from ga_search.backbones.morphisms import (
+    _compose,
+    _fill_block,
+    _fill_head,
+    GrowthResult,
+    _insert,
+    MorphismError,
+    NotExactError,
+    _prefixed,
+)
+from ga_search.backbones.spec import LayerSpec, OpRecord
 from ga_search.modehb.ops_norm_act import DecorrelatedBatchNorm, InceptionConv, ZCAWhitening
 
 BranchInit = Callable[[int, nn.Module, List[int]], None]
@@ -400,8 +408,6 @@ def add_gated_residual(res: GrowthResult, at: int, *, kernel: int = 3, norm: str
     gradiente de g é NÃO nulo desde o passo 0 (ao contrário do deepen_residual_zero, que zera a conv).
     ``fit_x`` (imagens de TREINO): ajusta a ZCA nas respostas da conv nova (branqueamento congelado depois).
     Exato para qualquer entrada: g = 0 => y = x (o ramo é finito)."""
-    from ga_search.backbones.morphisms import _insert
-    from ga_search.backbones.spec import LayerSpec
     if norm not in GATED_NORMS:
         raise MorphismError(f"gated residual: norm {norm!r} fora de {GATED_NORMS}")
     if gate not in ("scalar", "channel"):
@@ -510,7 +516,6 @@ def add_dense_layer(res: GrowthResult, at: int, growth: int, *, kernel: int = 3,
     saída é cat(H(x), x): o consumidor (bloco ``at`` antigo ou o 1x1 da cabeça) passa a ver growth + C canais, com
     as colunas de H = 0 e as de x = as antigas (mapa [-1]*growth + 0..C-1) -> exato para qualquer entrada.
     ``new_filters(at, conv, rows)``: filtros SPiFiL de H sobre o prefixo herdado."""
-    from ga_search.backbones.spec import LayerSpec
     M = res.child
     spec = M.spec.copy()
     layers = spec.layers()

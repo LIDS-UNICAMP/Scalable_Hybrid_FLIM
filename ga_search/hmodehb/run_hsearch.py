@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import functools
 import hashlib
 import json
 from pathlib import Path
@@ -20,10 +21,12 @@ import numpy as np
 import torch
 import yaml
 
-from ga_search.hmodehb import bk as BK
-from ga_search.hmodehb import fitness_v2 as FV
-from ga_search.hmodehb import integrity as I
-from ga_search.modehb import run_search as RS
+from ga_search.hmodehb import bk as BK, fitness_v2 as FV, integrity as I
+from ga_search.hmodehb.hevaluate import HEvaluator
+from ga_search.hmodehb.hsearch import HMODEHB
+from ga_search.modehb import run_search as RS, wandb_logger as WL
+from ga_search.modehb.external_seed import prepare
+from ga_search.modehb.init import repair_for_spifil
 
 CONFIG_DIR = Path("ga_search/config/hmodehb_b0b4")
 BASE = CONFIG_DIR / "base.yaml"
@@ -92,7 +95,6 @@ def hcontroller(cfg: dict, fitness_sig: str):
     w = cfg.get("wandb") or {}
     if not w.get("enabled"):
         return None
-    from ga_search.modehb import wandb_logger as WL
     arm, ds = cfg["hmodehb"]["arm"], cfg.get("dataset_name") or ""
     kw = {k: w[k] for k in ("project", "entity", "mode") if w.get(k)}
     return WL.ControllerRun(ref_point=[float(cfg["search"].get("ref_point", 1.1))] * 2,
@@ -106,11 +108,8 @@ def hcontroller(cfg: dict, fitness_sig: str):
 
 def build(cfg: dict, evaluator, *, allow_drift=(), lock=None, logger=None, param_fn=None):
     """HMODEHB pronto para ``run`` (sem efeitos alem do diretorio). Separado do main para os testes."""
-    from ga_search.hmodehb.hsearch import HMODEHB
     spifil_repair = None
     if (cfg.get("spifil") or {}).get("spifil_ops", False):
-        import functools
-        from ga_search.modehb.init import repair_for_spifil
         spifil_repair = functools.partial(repair_for_spifil, spifil_ops=True)
     h = cfg["hmodehb"]
     return HMODEHB(cfg["search"], evaluator, cfg["output_dir"], arm=h["arm"], fitness_spec=evaluator.fitness_spec,
@@ -154,10 +153,8 @@ def main(argv=None):
             resolved.write_text(yaml.safe_dump(cfg, sort_keys=False))
         torch.manual_seed(int(cfg["seed"]))
         np.random.seed(int(cfg["seed"]))
-        from ga_search.hmodehb.hevaluate import HEvaluator
         evaluator = HEvaluator(cfg, out)
         if cfg["search"].get("external_seed"):
-            from ga_search.modehb.external_seed import prepare
             cfg["search"]["external_seed"] = prepare(cfg["search"]["external_seed"], out)
         cfg["search"]["spifil_pool_sizes"] = [len(v) for _, v in sorted(evaluator.spifil_pool.items())]
         controller = hcontroller(cfg, evaluator.fitness_sig)

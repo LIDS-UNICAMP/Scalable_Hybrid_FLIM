@@ -18,6 +18,9 @@ import copy
 import json
 from pathlib import Path
 
+from ga_search.modehb.external_seed import DEFAULT_GENES, _flim_layers
+from ga_search.modehb.strata import spifil_feasible
+
 _INACTIVE = {"activation": "relu", "active": False, "channels": 16, "conv": "conv", "kernel": 3,
              "norm": "none", "pool": "none", "residual": False, "softhebb": False}
 
@@ -67,7 +70,6 @@ SEED_SMALL_ARCH = "artifacts/external_ssl_pequeno/{dataset}_split1_pct100/L0/arc
 def _seed_small_layers(dataset: str) -> tuple[list, str]:
     p = Path(SEED_SMALL_ARCH.format(dataset=dataset))
     if p.exists():
-        from ga_search.modehb.external_seed import _flim_layers
         geo = [(g["kernel"], None, g["pool"]) for g in _flim_layers(json.loads(p.read_text()))]
         arch = json.loads(p.read_text())
         widths = [int(arch[f"layer{i}"]["conv"]["noutput_channels"]) for i in range(1, int(arch["nlayers"]) + 1)]
@@ -78,8 +80,6 @@ def _seed_small_layers(dataset: str) -> tuple[list, str]:
 
 
 def seed_small_genome(dataset: str, n_classes: int, choices=(1, 2, 4, 8, 16, 32), pool_sizes=None) -> dict:
-    from ga_search.modehb.external_seed import DEFAULT_GENES
-    from ga_search.modehb.strata import spifil_feasible
     layers, src = _seed_small_layers(dataset)
     act = [{"activation": "relu", "active": True, "channels": int(w), "conv": "conv", "kernel": int(k),
             "norm": "none", "pool": pool, "residual": False, "softhebb": False} for k, w, pool in layers]

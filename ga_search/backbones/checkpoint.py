@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import warnings
 from pathlib import Path
 from typing import Optional, Tuple, Union
@@ -107,7 +108,6 @@ def load_backbone(path: Union[str, Path], map_location="cpu",
 
 def load_standalone(path: Union[str, Path]):
     """Só torch: devolve o módulo TorchScript (eval) e o spec em dict JSON."""
-    import json
     ck = torch.load(path, map_location="cpu", weights_only=True)
     ts = torch.jit.load(io.BytesIO(ts_bytes(ck["torchscript"])), map_location="cpu")
     return ts.eval(), json.loads(ck["spec_json"])

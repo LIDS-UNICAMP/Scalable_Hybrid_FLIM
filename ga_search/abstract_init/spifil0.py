@@ -25,8 +25,20 @@ import math
 import torch
 from torch import nn
 
-from ga_search.abstract_init.base import (InitContext, KernelInitializer, TrainData, check_train_only,
-                                          register, split_state)
+import flim.progressive as FP
+import flim.spifil as FS
+from flim.spifil import GrowOneLayer
+from ga_search.abstract_init.base import (
+    check_train_only,
+    InfeasibleCandidate,
+    InitContext,
+    KernelInitializer,
+    register,
+    split_state,
+    TrainData,
+)
+from ga_search.modehb import init as I, spifil_ops as so
+from ga_search.modehb.run_search import spifil_subset
 
 
 def _donors_of(train_data: TrainData):
@@ -58,7 +70,6 @@ class Spifil0(KernelInitializer):
     name, version = "spifil0", "frozen-ref"
 
     def _call_production(self, genome, layer_idx, prefix, donors, context: InitContext):
-        from ga_search.modehb import init as I
         return _ORIGINAL_INIT_BLOCK(genome, layer_idx, prefix, donors, dict(context.spifil_config),
                                     context.prefix_id) if _ORIGINAL_INIT_BLOCK is not None else \
             I.init_block(genome, layer_idx, prefix, donors, dict(context.spifil_config), context.prefix_id)
@@ -93,7 +104,6 @@ class Spifil0(KernelInitializer):
                 block, prov = self._call_production({**context.genome, "init": "spifil"}, context.layer_idx,
                                                     prefix, donors, context)
             else:
-                from ga_search.modehb import spifil_ops as so
                 cfg = {**dict(context.spifil_config), "seed": int(context.seed)}
                 block, prov = so.fit_ops_block(prefix, donors, block_spec, cfg, prefix_id=context.prefix_id)
         w, b = split_state(block)
@@ -106,7 +116,6 @@ class Spifil0(KernelInitializer):
 def check_finite_patches(learn, record: Optional[dict] = None) -> None:
     """growth_fix8: ``InfeasibleCandidate('spifil0_nonfinite_patches')`` se os patches da camada nova têm
     NaN/Inf (contados e registrados em ``record['nonfinite_patches']``). Sem efeito para entrada finita."""
-    from ga_search.abstract_init.base import InfeasibleCandidate
     feats = learn.state[learn.n_layers - 1].patches.feats
     ok = torch.isfinite(feats)
     if bool(ok.all()):
@@ -122,7 +131,6 @@ def check_finite_patches(learn, record: Optional[dict] = None) -> None:
 
 
 def _folded_grow_class(whiten: bool, patch_norm: bool, select_diverse: float, knn_smooth: int, record: dict):
-    from flim.spifil import GrowOneLayer
 
     class FoldedGrowOneLayer(GrowOneLayer):
         """GrowOneLayer com as opções ligadas + a dobra ZCA/escala de ``flim.spifil.grow`` após o fit."""
@@ -156,8 +164,6 @@ def _folded_grow_class(whiten: bool, patch_norm: bool, select_diverse: float, kn
 def grow_options(whiten=True, patch_norm=False, select_diverse=0.0, knn_smooth=0):
     """Troca temporária de ``GrowOneLayer`` em ``flim.spifil`` (usado por ``spifil_ops._learner``) e
     ``flim.progressive`` (``fit_new_block``). Restaura sempre. Não é thread-safe (o runner é sequencial)."""
-    import flim.progressive as FP
-    import flim.spifil as FS
     record: dict = {}
     cls = _folded_grow_class(bool(whiten), bool(patch_norm), float(select_diverse), int(knn_smooth), record)
     old_s, old_p = FS.GrowOneLayer, FP.GrowOneLayer
@@ -215,7 +221,6 @@ class Spifil0Data(Spifil0):
 
     def init_block(self, genome, layer_idx, prefix, train_data, context):
         if train_data.donor_pool:              # os doadores têm de ser os k primeiros do pool (aninhado)
-            from ga_search.modehb.run_search import spifil_subset
             k = int(genome.get("spifil_images_per_class", 1))
             want = [s.name for s in spifil_subset(train_data.donor_pool, k)]
             got = [s.name for s in train_data.donors]

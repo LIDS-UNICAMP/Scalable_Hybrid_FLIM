@@ -1,13 +1,12 @@
 """Tests for ga_search/modehb/ssl_trainers.py (CPU, tiny)."""
 import math
-import sys
-import types
 
 import pytest
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from ga_search.modehb import ssl_trainers
 from ga_search.modehb.ssl_trainers import (
     make_views, method_name, nt_xent, split_param_groups, train_global_ssl,
 )
@@ -63,11 +62,12 @@ class RecordingReg(nn.Module):
 
 @pytest.fixture
 def fake_regularizers(monkeypatch):
-    mod = types.ModuleType("ga_search.modehb.regularizers")
     RecordingReg.calls = []
-    mod.build_regularizer = lambda name, **kw: None if name == "none" else RecordingReg()
-    monkeypatch.setitem(sys.modules, "ga_search.modehb.regularizers", mod)
-    return mod
+
+    def build_regularizer(name, **kwargs):
+        return None if name == "none" else RecordingReg()
+
+    monkeypatch.setattr(ssl_trainers, "build_regularizer", build_regularizer)
 
 
 class ListLogger:

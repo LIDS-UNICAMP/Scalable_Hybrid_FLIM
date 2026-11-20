@@ -10,21 +10,34 @@ import hashlib
 import importlib.metadata
 import json
 import math
+import os
 import platform
 import random
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
+import spifil
 import torch
 import yaml
 from torch.nn import functional as F
 
-from flim.progressive import InfeasibleCandidate, fit_new_block
-from ga_search.progressive_genetics import (EvaluationCache, GeneticSearch, atomic_json,
-                                          digest, validate_genome)
-from ga_search.progressive_metrics import evaluate_embeddings, extract_embeddings
+from core.metrics import compute_metrics
+from core.svm import fit_svm
+from experiments.constants import DATASET_LONG_TO_SHORT
+from flim.progressive import fit_new_block, InfeasibleCandidate
+from ga_search.progressive_cost import profile_model
+from ga_search.progressive_data import load_data
+from ga_search.progressive_genetics import (
+    atomic_json,
+    digest,
+    EvaluationCache,
+    GeneticSearch,
+    validate_genome,
+)
 from ga_search.progressive_logging import ExperimentLogger
+from ga_search.progressive_metrics import evaluate_embeddings, extract_embeddings
 from methods.autoencoder.progressive import EvolutionaryCNN, ProgressiveTrainer
 
 
@@ -54,7 +67,6 @@ def versions():
              root / "methods/autoencoder/resnet_decoder.py", root / "methods/autoencoder/residual_up_block.py",
              root / "methods/autoencoder/progressive.py"]
     result["implementation"] = {str(p.relative_to(root)): file_digest(p) for p in files if p.exists()}
-    import spifil
     package = Path(spifil.__file__).parent
     result["spifil_source"] = digest({str(p.relative_to(package)): file_digest(p)
                                      for p in sorted(package.rglob("*.py"))})
@@ -154,8 +166,6 @@ def reconstruction_loss(model, loader, device):
 
 def complementary_probe(model, train_loader, val_loader, device, config=None):
     """Optional fixed SVM/kappa probe; labels never influence J."""
-    from core.metrics import compute_metrics
-    from core.svm import fit_svm
     config = config or {}
     def collect(loader):
         vectors, _ = extract_embeddings(model, loader, device=device)
@@ -181,7 +191,6 @@ class ExperimentLoggingError(Exception):
 
 class ProgressiveExperiment:
     def __init__(self, config, resume=False):
-        from ga_search.progressive_data import load_data
         self.config, self.resume = config, resume
         self.root = Path(config["output_dir"])
         self.root.mkdir(parents=True, exist_ok=True)
@@ -216,7 +225,6 @@ class ProgressiveExperiment:
             raise ExperimentLoggingError(f"failed to log {event}: {exc}") from exc
 
     def evaluate(self, genome):
-        from ga_search.progressive_cost import profile_model
         cfg = self.config
         penalty = float(cfg["clustering"]["penalty"])
         key = digest(dict(requested_genome=genome, experiment=self.identity_hash))
@@ -390,7 +398,6 @@ class ProgressiveExperiment:
                 if cfg.get("complementary_svm", False):
                     self._emit("svm_start", individual_id=key, depth=depth,
                                scaler=cfg["svm_scaler"], max_iter=cfg["svm_max_iter"], C=cfg["svm_C"])
-                    import time
                     svm_started = time.perf_counter()
                     stage_result.update(complementary_probe(trainer.model, self.train, self.validation,
                                                             trainer.device, cfg))
@@ -460,7 +467,7 @@ def run_config(path, *, resume=False, overrides=None):
 def run_ray_arm(exp, point, gpu_id, cpus, dry_run=False):
     """Called by the existing growth runner, with its reserved GPU and subprocess."""
     from experiments.ray.runners.train import _run
-    from experiments.constants import DATASET_LONG_TO_SHORT
+
     config_path = exp.runner_args["progressive_nas"]
     tag = f"{DATASET_LONG_TO_SHORT[point['dataset']]}_split{point['split']}_pct{point['percentage']}"
     output = Path(exp.output.work_dir) / tag
@@ -479,7 +486,7 @@ def run_ray_arm(exp, point, gpu_id, cpus, dry_run=False):
         raise ValueError(f"refusing to change existing arm configuration: {arm_config}")
     arm_config.write_text(encoded)
     cmd[cmd.index("--progressive-nas") + 1] = str(arm_config)
-    env = {**__import__("os").environ, "CUDA_VISIBLE_DEVICES": str(gpu_id),
+    env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu_id),
            "NAS_PHYSICAL_GPU": str(gpu_id), "NAS_CPU_THREADS": str(cpus),
            "NAS_PRELOAD_WORKERS": str(cpus), "NAS_DBCV_WORKERS": str(cpus),
            "OMP_NUM_THREADS": str(cpus), "OPENBLAS_NUM_THREADS": str(cpus),

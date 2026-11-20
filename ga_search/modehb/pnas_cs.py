@@ -53,6 +53,10 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+import torch
+
+from ga_search.modehb import modehb as M
+from ga_search.modehb.external_seed import active_layers, ZERO_ACTS
 
 LEVEL_NAMES = ("P0", "P1", "P2", "P3", "P4")
 DEFAULT_BUDGETS = (500_000, 1_000_000, 2_000_000, 3_500_000, 5_500_000)
@@ -98,7 +102,6 @@ def pnas_config(cfg: Optional[dict]) -> Optional[dict]:
         raise ValueError("pnas_cs: alphas must be >= 1 and betas > 1")
     if out["deepen"] not in ("auto", "residual", "identity"):
         raise ValueError("pnas_cs.deepen must be 'auto', 'residual' or 'identity'")
-    from ga_search.modehb.external_seed import ZERO_ACTS
     if out["residual_activation"] not in ZERO_ACTS:
         raise ValueError(f"pnas_cs.residual_activation must be one of {ZERO_ACTS} (zero-init residual stays trainable)")
     bad = [m for m in out["mutations"] if m not in MUTATIONS]
@@ -153,8 +156,7 @@ def encode_coeffs(alpha, beta, pc: dict) -> List[float]:
 
 
 def family_id(base: dict, alpha: float, beta: float) -> str:
-    from ga_search.modehb.modehb import arch_hash
-    blob = f"{arch_hash(base)}|{float(alpha):g}|{float(beta):g}"
+    blob = f"{M.arch_hash(base)}|{float(alpha):g}|{float(beta):g}"
     return "F" + hashlib.sha256(blob.encode()).hexdigest()[:10]
 
 
@@ -389,7 +391,6 @@ def layer_map(parent: dict, child: dict) -> Optional[list]:
     "residual_zero"), or None when the child is not a pure growth of the parent (a layer shrinks,
     an operator changes, or an inserted layer is not identity/zero-residual shaped). Aligned layers
     may be non-plain: grow_blocks then copies them verbatim if unchanged, else re-fits from there."""
-    from ga_search.modehb.external_seed import ZERO_ACTS
     m = align(parent, child)
     if m is None:
         return None
@@ -478,15 +479,13 @@ def mutate(genome: dict, op: str, rng, pc: dict, *, poolings: Sequence[str] = ("
 
 # ─────────────────────────────────────────────────────────────── seeds (GA checkpoints)
 def _structure(g: dict) -> list:
-    from ga_search.modehb.modehb import LAYER_GENES
-    return [{k: L.get(k) for k in LAYER_GENES} for L in g["layers"][:int(g["depth"])]] + \
+    return [{k: L.get(k) for k in M.LAYER_GENES} for L in g["layers"][:int(g["depth"])]] + \
            [g.get("pooling"), int(g.get("embed_dim", 1280))]
 
 
 def checkpoint_inherit(sd: dict) -> dict:
     """``ctx["inherit"]`` that imports a GA checkpoint 1:1 through ``_grow_fp`` (identity layer map:
     every block copied verbatim, all elements inherited -> protect x lr in SSL; new head)."""
-    from ga_search.modehb.external_seed import active_layers
     g = sd["genome"]
     return {"checkpoint": sd["checkpoint"], "layer_map": list(range(int(g["depth"]))),
             "parent_layers": active_layers(g), "n_blocks": int(g["depth"]),
@@ -515,7 +514,6 @@ def discover_seeds(pc: dict, dataset: Optional[str], out_dir, seed: int, n_layer
             log(f"[pnas_cs] WARNING checkpoint seed missing: {p}")
             continue
         try:
-            import torch
             ck = torch.load(str(p), map_location="cpu", weights_only=False)
             g = copy.deepcopy(ck["genome"])
             g["seed"] = int(seed)
@@ -610,16 +608,15 @@ def fit_scaling_law(params: Sequence[float], kappas: Sequence[float], sat_gain: 
 
 def report(state: dict, fidelities: Sequence[float], pc: dict, ref_point: float = 1.1) -> dict:
     """W&B scalars + tables (cols, rows, plot spec) of the PNAS-CS panels, from the job log only."""
-    from ga_search.modehb.modehb import hypervolume
     top = float(fidelities[-1])
     jobs = state.get("jobs", [])
     ok = [j for j in jobs if j.get("status") == "ok" and j.get("role") == "search"]
     ok = list({(j["cand_id"], float(j["fidelity"])): j for j in ok}.values())   # cached repeats counted once
     sc, tables = {}, {}
     ref = np.full(2, float(ref_point))
-    hv_top = hypervolume([j["F"] for j in ok if float(j["fidelity"]) == top], ref) if ok else 0.0
+    hv_top = M.hypervolume([j["F"] for j in ok if float(j["fidelity"]) == top], ref) if ok else 0.0
     best_f = max((float(j["fidelity"]) for j in ok), default=None)
-    hv_best = hypervolume([j["F"] for j in ok if float(j["fidelity"]) == best_f], ref) if ok else 0.0
+    hv_best = M.hypervolume([j["F"] for j in ok if float(j["fidelity"]) == best_f], ref) if ok else 0.0
     sc.update({"pnas/hv_max_fidelity": hv_top, "pnas/hv_highest_reached": hv_best,
                "pnas/highest_fidelity_reached": best_f or 0.0, "pnas/n_jobs": len(jobs),
                "pnas/gpu_hours": float(state.get("gpu_hours", 0.0))})

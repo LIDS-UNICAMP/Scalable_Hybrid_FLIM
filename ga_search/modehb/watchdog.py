@@ -12,6 +12,7 @@ Run: nice -n 10 python -m ga_search.modehb.watchdog   (inside tmux modehb_watchd
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -50,7 +51,6 @@ def sessions() -> set:
 
 def gpus():
     """[(index, used_gb, total_gb, util)] for the GPUs we own (env WATCH_GPUS="2,3"; default: all)."""
-    import os
     out = sh("nvidia-smi --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits")
     want = {int(x) for x in os.environ.get("WATCH_GPUS", "").split(",") if x.strip()}
     res = []
@@ -97,7 +97,6 @@ def main():
                 alert(f"ALERT tmux session ended: {gone}")
         prev_sessions = watched
         if "modehb_monitor" not in cur:
-            import os
             shard = os.environ.get("WATCHDOG_MONITOR_SHARD")      # e.g. "0/2" when a 2nd monitor shard runs
             cmd = MONITOR_CMD.format(repo=REPO)
             if shard:

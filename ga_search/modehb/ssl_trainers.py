@@ -24,6 +24,8 @@ params are always "new".
 from __future__ import annotations
 
 import contextlib
+import copy as _copy
+import dataclasses
 import math
 import time
 from dataclasses import dataclass
@@ -34,7 +36,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch import Tensor
 
-from src.losses.lejepa_loss import RealSIGReg, invariance_loss
+from ga_search.modehb.regularizers import build_regularizer
+from src.losses.lejepa_loss import invariance_loss, RealSIGReg
 
 __all__ = [
     "AugConfig",
@@ -151,7 +154,6 @@ def aug_config(spec: Any = None) -> "AugConfig":
 
 def aug_record(cfg: Any) -> Dict[str, Any]:
     """Registro json-safe da DA efetiva (tuplas -> listas)."""
-    import dataclasses
     d = dataclasses.asdict(aug_config(cfg))
     return {k: (list(v) if isinstance(v, tuple) else v) for k, v in d.items()}
 
@@ -650,7 +652,6 @@ def train_global_ssl(encoder: nn.Module, head: nn.Module, loader: Iterable,
     if ssl == "lejepa" and reg == "sigreg":
         reg_mod = RealSIGReg(**(reg_kwargs or {}))
     elif reg != "none":
-        from ga_search.modehb.regularizers import build_regularizer  # sibling (I4)
         reg_mod = build_regularizer(reg, **(reg_kwargs or {}))
     if reg_mod is not None:
         reg_mod.to(device)
@@ -737,7 +738,6 @@ def train_global_ssl(encoder: nn.Module, head: nn.Module, loader: Iterable,
         else:
             raise ValueError(f"optimizer {optimizer!r} (adamw|lars)")
         if ssl in ("byol", "dino"):  # alvo/professora = cópia idêntica, sem grad, modo train
-            import copy as _copy
             mods_ = (("encoder", encoder), ("head", head),
                      ("projector", extra["projector"]) if ssl == "byol" else ("dino_head", extra["dino_head"]))
             for k_, m_ in mods_:

@@ -76,10 +76,18 @@ import hashlib
 import json
 import math
 import time
+import warnings
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import numpy as np
+from dehb.optimizers.dehb import DEHBBase
+from pymoo.indicators.hv import HV
+from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
+
+from ga_search.modehb import external_seed as ES, lemonade as LM, pnas_cs as PC, strata as S
+from ga_search.modehb.init import repair_for_spifil
+from ga_search.modehb.strata import learning_slope
 
 # ────────────────────────────────────────────────────────────────── search space
 N_LAYERS = 8
@@ -289,7 +297,6 @@ def encode(genome: dict, spifil_images_choices: Optional[Sequence] = None,
 
 
 def _default_spifil_repair(layer):
-    from ga_search.modehb.init import repair_for_spifil
     return repair_for_spifil(layer)
 
 
@@ -531,7 +538,6 @@ def nondominated_fronts(F) -> List[np.ndarray]:
     F = np.asarray(F, float)
     if len(F) == 0:
         return []
-    from pymoo.util.nds.non_dominated_sorting import NonDominatedSorting
     return [np.asarray(f, dtype=int) for f in NonDominatedSorting().do(F)]
 
 
@@ -559,7 +565,6 @@ def hypervolume(F, ref=None) -> float:
                 hv += (ref[0] - x) * (best_y - y)
                 best_y = y
         return float(hv)
-    from pymoo.indicators.hv import HV
     return float(HV(ref_point=ref)(F))
 
 
@@ -660,7 +665,6 @@ def _json_default(o):
 
 
 def _dehb_base():
-    from dehb.optimizers.dehb import DEHBBase
     return DEHBBase
 
 
@@ -719,7 +723,6 @@ class MODEHB:
     def __init__(self, config: dict, evaluate: Callable, output_dir, *, logger=None,
                  spifil_repair: Optional[Callable] = None, param_fn: Optional[Callable] = None):
         self.cfg = {**DEFAULTS, **(config or {})}
-        from ga_search.modehb import strata as S
         sc = self.cfg.get("stratified") or {}
         # opt-in parameter-stratified search (YAML ``stratified:``); None = original MO-DEHB
         self.strat = S.strat_config(sc) if sc.get("enabled") else None
@@ -757,12 +760,10 @@ class MODEHB:
                            **({"search_space": ss} if ss else {}))
         self._init_cache = None
         self._last_op = None
-        from ga_search.modehb import lemonade as LM
         # opt-in LEMONADE warm start + network morphisms + Lamarckian inheritance (YAML ``lemonade:``)
         self.lemonade = LM.lemonade_config(self.cfg.get("lemonade"))
         self._lineage = {}          # arch_hash(initial morphed child) -> (parent genome, morphism info)
         self._pending_inherit = None
-        from ga_search.modehb import pnas_cs as PC
         # opt-in PNAS-CS (YAML ``pnas_cs:``): compound-scaled families P0..P4 = the strata, growth by the
         # function-preserving morphisms of external_seed.py, structural mutations, Phase-0 AE ablation
         self.pnas = PC.pnas_config(self.cfg.get("pnas_cs"))
@@ -819,7 +820,6 @@ class MODEHB:
         if getattr(self, "pnas", None) is not None:
             return self._pnas_initial(pop)
         if self.strat is not None:
-            from ga_search.modehb import strata as S
             names = S.names(self.strat)   # seeds round-robin over the categories (projected widths)
             pop = [S.fit_to_stratum(g, names[j % len(names)], self.strat, self._rep,
                                     np.random.default_rng([int(c["seed"]), j, 0x57A7]), count=self.param_fn)
@@ -840,9 +840,6 @@ class MODEHB:
         es = self.cfg.get("external_seed")
         if not es or not es.get("layers"):
             return []
-        import warnings
-        from ga_search.modehb import external_seed as ES
-        from ga_search.modehb import strata as S
         spp = int((self.strat or {}).get("spifil_seeds_per_image", 100))
         n_cls = int(self.cfg.get("n_classes") or 0)
         pools = self.cfg.get("spifil_pool_sizes")
@@ -875,7 +872,6 @@ class MODEHB:
         g = repair(g, **self.repair_kw)
         if self.strat is None:
             return g
-        from ga_search.modehb import strata as S
         g = S.enforce_cap(g, self.strat, self._rep, self.rng if hasattr(self, "rng") else
                           np.random.default_rng([int(self.cfg["seed"]), 0x1E30]), count=self.param_fn)
         return self._rep(g)
@@ -885,7 +881,6 @@ class MODEHB:
         (calibration representatives of their categories, trained before their descendants, which
         then inherit their blocks); the descendants (round-robin over the seeds) go last.
         ``ext``: external-seed genomes (external_seed.py), put before the YAML seeds (also parents)."""
-        from ga_search.modehb import lemonade as LM
         lc = self.lemonade
         rep = self._morph_repair
         seeds, seen = [], set()
@@ -916,11 +911,9 @@ class MODEHB:
         """``ctx["inherit"]`` for a morphed child (None: nothing reusable / parent not trained).
         ``lemonade.function_preserving`` (opt-in) + morphism ``info``: Net2Net-style inheritance
         (external_seed.grow_blocks), ``layer_map`` = child layer -> parent layer / identity / fresh."""
-        from ga_search.modehb import lemonade as LM
         if self.lemonade is None or not self.lemonade.get("inherit"):
             return None
         if self.lemonade.get("function_preserving") and info is not None:
-            from ga_search.modehb import external_seed as ES
             lm = ES.morph_layer_map(parent, child, info)
             job = LM.pick_parent_checkpoint(self._find(parent, role="search"), fid,
                                             self.lemonade["inherit_fidelity"])
@@ -937,7 +930,6 @@ class MODEHB:
 
     def _morph_child(self, parent_member, fid, tstrat, kind):
         """(vector, genome, op) of a morphism of ``parent_member``, or None."""
-        from ga_search.modehb import lemonade as LM
         child, info = LM.random_morph(parent_member["genome"], self.rng, self.lemonade, self._morph_repair,
                                       max_depth=int(self.cfg["max_depth"]))
         if child is None:
@@ -1131,7 +1123,6 @@ class MODEHB:
         g = repair(g, **self.repair_kw)
         if self.strat is None:
             return g
-        from ga_search.modehb import strata as S
         # offspring keep their own category unless projected into the round-robin target
         if stratum is not None and (force or self.rng.random() < float(self.strat["projection_prob"])):
             g = S.fit_to_stratum(g, stratum, self.strat, self._rep, self.rng, count=self._count)
@@ -1149,7 +1140,6 @@ class MODEHB:
         """repair (+ GPU-memory repair when ``stratified.memory_budget_gb`` is set)."""
         g = repair(g, **self.repair_kw)
         mb = (self.strat or {}).get("memory_budget_gb")
-        from ga_search.modehb import strata as S
         n_cls = int(self.cfg.get("n_classes") or 0)
         spp = int((self.strat or {}).get("spifil_seeds_per_image", 100))
         pools = self.cfg.get("spifil_pool_sizes")
@@ -1184,13 +1174,11 @@ class MODEHB:
     def _stratum_est(self, genome):
         if self.strat is None:
             return None
-        from ga_search.modehb import strata as S
         return S.stratum_of(self._count(genome), self.strat)
 
     def _next_stratum(self):
         if self.strat is None:
             return None
-        from ga_search.modehb import strata as S
         names = S.names(self.strat)
         k = int(self.state.get("strata_rr", 0))
         self.state["strata_rr"] = k + 1
@@ -1212,8 +1200,6 @@ class MODEHB:
         sc = self.strat
         pb = None if sc is None else sc.get("protected_brackets")
         if sc is not None and sc.get("promotion") == "per_band":   # v4: Pareto inside each band, always
-            from ga_search.modehb import strata as S
-            from ga_search.modehb.strata import learning_slope
             cands = [{"F": r["F"], "stratum": r.get("stratum") or S.names(sc)[0],
                       "slope": learning_slope(self._quality_path(r["cand_id"]))} for r in prev]
             counts = self.state.setdefault("promo_counts", {}).setdefault(str(fid_prev), {})
@@ -1223,8 +1209,6 @@ class MODEHB:
             return [(i, j >= n) for j, i in enumerate(idx)]
         if sc is None or (pb is not None and b >= int(pb)):
             return [(i, False) for i in select_promotions(F, n, self.cfg["tie_breaker"])]
-        from ga_search.modehb import strata as S
-        from ga_search.modehb.strata import learning_slope
         cands = [{"F": r["F"], "stratum": r.get("stratum") or "tiny",
                   "slope": learning_slope(self._quality_path(r["cand_id"]))} for r in prev]
         counts = self.state.setdefault("promo_counts", {}).setdefault(str(fid_prev), {})
@@ -1264,7 +1248,6 @@ class MODEHB:
     def _calibrate(self):
         """One representative per category along every fidelity (+ extensions): learning speed
         and saturation per category. Jobs are normal search jobs (generation -1)."""
-        from ga_search.modehb import strata as S
         names = S.names(self.strat)
         reps = {}
         for g in self.init_queue:
@@ -1385,7 +1368,6 @@ class MODEHB:
         by ``strata.enforce_cap`` (top band, then widths x0.9) with an rng drawn from the genome, so a
         restart replays it; a job logged with the raw genome (search started before this fix, e.g.
         remote_sensing c00015) replays raw. Still above the cap: rejected untrained in ``_call``."""
-        from ga_search.modehb import strata as S
         if self.cap_fn(genome) <= self.strat["param_cap"]:
             return genome, vector
         k, log = len(self.state["jobs"]), getattr(self, "_replay", [])
@@ -1423,7 +1405,6 @@ class MODEHB:
             cost_free = False
         stratum, p_est = None, None
         if self.strat is not None:
-            from ga_search.modehb import strata as S
             p_est = self.param_fn(genome)
             p_meas = result.get("params") if result.get("status", "ok") == "ok" or result.get("not_trained") else None
             stratum = S.stratum_of(p_meas if p_meas is not None else p_est, self.strat)
@@ -1575,7 +1556,6 @@ class MODEHB:
         """Diversity-preserving replacement: a child competes only inside its category; an
         under-represented category (< fair share) evicts the worst of the most populated one,
         so no category (e.g. Tiny) can take over the sub-population."""
-        from ga_search.modehb import strata as S
         names = S.names(self.strat)
         cnt = {s: sum(1 for m in sp if m.get("stratum") == s) for s in names}
         s = member.get("stratum")
@@ -1692,7 +1672,6 @@ class MODEHB:
         """Per-category search statistics + W&B table rows (plots 1-12 of the stratified spec).
         Main/global HV only over max-fidelity jobs (comparable protocol); extension jobs are
         reported in the learning curves only."""
-        from ga_search.modehb import strata as S
         names = S.names(self.strat)
         top = self.fidelities[-1]
         jobs = [j for j in self.state["jobs"] if j["role"] == "search" and j["status"] == "ok"]
@@ -1776,7 +1755,6 @@ class MODEHB:
         """DE vector of ``genome``: its encoding, or (PNAS-CS) its family's base encoding + (alpha, beta)."""
         if getattr(self, "pnas", None) is None:
             return encode(genome, **self.enc_kw)
-        from ga_search.modehb import pnas_cs as PC
         info = genome.get("pnas") or {}
         base = (self._families.get(info.get("family")) or {}).get("base") or genome
         a = info.get("alpha", self.pnas["seed_alpha"])
@@ -1788,7 +1766,6 @@ class MODEHB:
         return m if self.dim == DIM else np.concatenate([m, np.ones(self.dim - DIM, dtype=bool)])
 
     def _pnas_register(self, base, alpha, beta, origin, parent_family=None):
-        from ga_search.modehb import pnas_cs as PC
         base = {k: v for k, v in copy.deepcopy(base).items() if k not in ("pnas", "external")}
         fam = PC.family_id(base, alpha, beta)
         if fam not in self._families:
@@ -1799,7 +1776,6 @@ class MODEHB:
     def _pnas_rep(self, g):
         """repair + SPiFiL-images repair, WITHOUT the GPU-memory repair (which would add pools /
         shrink widths and break the family): memory is a feasibility constraint (``_pnas_mem_ok``)."""
-        from ga_search.modehb import strata as S
         g = repair(g, **self.repair_kw)
         n_cls = int(self.cfg.get("n_classes") or 0)
         if not (n_cls and g.get("init") == "spifil"):
@@ -1811,7 +1787,6 @@ class MODEHB:
                                       repair=lambda y: repair(y, **self.repair_kw), kernels=kern or (3,))
 
     def _pnas_mem_ok(self, g):
-        from ga_search.modehb import strata as S
         mb = self.strat.get("memory_budget_gb")
         if not mb:
             return True
@@ -1825,7 +1800,6 @@ class MODEHB:
         """``fresh`` (grid / DE / random member, no parent): full repairs incl. the GPU-memory repair
         (it may add early pools); growth: repairs WITHOUT structural memory repair + memory as a
         feasibility constraint, so the child keeps the parent's structure."""
-        from ga_search.modehb import pnas_cs as PC
         pc = self.pnas
         return PC.fit_level(base, alpha, beta, PC.budget_of(pc, level), self._count,
                             self._rep if fresh else self._pnas_rep,
@@ -1840,7 +1814,6 @@ class MODEHB:
         """Member of a NEW family at ``level``: compound scaling of ``base`` (full repairs); the family
         is then anchored at the member itself (its own base, multipliers 1), so later growth is a
         pure compound scaling of a trained network."""
-        from ga_search.modehb import strata as S
         fit = self._pnas_fit(base, alpha, beta, level, fresh=True)
         if fit is None:                       # nothing admissible: the old repairs (memory + cap) on the base
             g = S.enforce_cap(self._rep(base), self.strat, self._rep, self.rng, count=self.cap_fn)
@@ -1864,7 +1837,6 @@ class MODEHB:
         levels (round-robin), each grid base its own family with a stratified (alpha, beta);
         ``plain_grid``: grid bases use plain dense operators (conv, norm none, no skip/softhebb) so that
         their growth is function-preserving end to end (external_seed morphisms)."""
-        from ga_search.modehb import pnas_cs as PC
         pc, names = self.pnas, list(self.pnas["level_names"])
         out, seen = [], set()
         for g in self._external_seeds():          # converted external encoder; evaluator imports it itself
@@ -1912,8 +1884,6 @@ class MODEHB:
 
     def _pnas_decode(self, vec, init, stratum=None):
         """Family vector -> member at the target level (compound scaling of the decoded base)."""
-        from ga_search.modehb import pnas_cs as PC
-        from ga_search.modehb import strata as S
         v = np.asarray(vec, float)
         base = decode(v[:DIM], int(self.cfg["seed"]), **self.repair_kw)
         base["init"] = init
@@ -1971,9 +1941,6 @@ class MODEHB:
     def _pnas_inherit(self, parent, child, fid):
         """(ctx["inherit"], mode): function-preserving growth (external_seed.grow_blocks through
         run_search._grow_fp, ``layer_map``) from the parent's checkpoint; else LEMONADE prefix reuse."""
-        from ga_search.modehb import external_seed as ES
-        from ga_search.modehb import lemonade as LM
-        from ga_search.modehb import pnas_cs as PC
         job = LM.pick_parent_checkpoint(self._find(parent, role="search"), fid, self.pnas["inherit_fidelity"])
         if job is None:
             return None, "none"
@@ -1989,7 +1956,6 @@ class MODEHB:
     def _pnas_grow(self, fid, tstrat):
         """Child = next level of a family, grown from its best trained member (one growth per
         family and level). Prefers parents one level below the target stratum."""
-        from ga_search.modehb import pnas_cs as PC
         pc, names = self.pnas, list(self.pnas["level_names"])
         grown = self.state.setdefault("pnas_grown", {})
         cand = {}
@@ -2033,7 +1999,6 @@ class MODEHB:
         """Structural mutation, type in round-robin over ``pnas_cs.mutations``: parent = a first-front
         member of the target level (then any other member, so the type is honoured when some parent
         supports it); the child starts a new family and inherits (net2net or prefix)."""
-        from ga_search.modehb import pnas_cs as PC
         pc = self.pnas
         allm = self._global_members()
         glob = [m for m in allm if m.get("stratum") == tstrat] or allm
@@ -2127,7 +2092,6 @@ class MODEHB:
     def _pnas_log(self, b, tables=False):
         """History (HV x GPU-hours, Pareto snapshots) after every new job + local JSON (always) +
         W&B panels (Pareto every evaluation, the other tables every ``tables_every`` jobs / bracket)."""
-        from ga_search.modehb import pnas_cs as PC
         n = len(self.state["jobs"])
         if n != getattr(self, "_pnas_n", -1):
             self._pnas_n = n

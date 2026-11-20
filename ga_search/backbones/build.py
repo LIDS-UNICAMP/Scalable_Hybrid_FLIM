@@ -21,8 +21,16 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from ga_search.backbones.spec import (BUDGETS, HARD_CAP, BackboneSpec, CostSpec, HeadSpec, LayerSpec,
-                                      SpecError, band_of)
+from ga_search.backbones.spec import (
+    BackboneSpec,
+    band_of,
+    BUDGETS,
+    CostSpec,
+    HARD_CAP,
+    HeadSpec,
+    LayerSpec,
+    SpecError,
+)
 from ga_search.modehb.ops_norm_act import ConvBlock, InceptionConv
 from ga_search.modehb.pooling_head import EmbeddingHead
 
@@ -56,6 +64,7 @@ class LowRankHead(nn.Module):
 
 
 # ─────────────────────────────────────────────────────────────────── growth v3: dense_out (DenseNet)
+from ga_search.modehb.spifil_ops import SpifilOpsBlock
 from ga_search.modehb.spifil_ops import SpifilOpsBlock as _SpifilOpsBlock  # noqa: E402
 
 
@@ -131,7 +140,6 @@ def _as_dense(blk: nn.Module, cin: int, cout: int) -> nn.Module:
 def make_spifil_block(L: LayerSpec, cin: int) -> nn.Module:
     """Bloco ``flavor=spifil_ops``: exatamente o ``SpifilOpsBlock`` dos encoders de produção (mesmos nomes
     de parâmetros, bias em toda conv, pool da biblioteca), com os residuais do A3 (gated/project)."""
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock
     ops = {"builder": "spifil_ops", "norm_in_block": True, "conv": L.conv, "kernel": int(L.kernel),
            "in_channels": int(cin), "channels": int(L.channels), "requested_channels": int(L.channels),
            "dw_multiplier": None, "activation": L.activation, "norm": L.norm, "pool": L.pool,

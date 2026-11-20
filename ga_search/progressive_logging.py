@@ -6,10 +6,14 @@ import importlib
 import json
 import math
 import numbers
-from pathlib import Path
 import re
 import threading
 import uuid
+from pathlib import Path
+
+import yaml
+
+from core.wandb import ENTITY
 
 
 _PRIVATE = re.compile(r"(^|[_\-])(api[_\-]?key|token|password|secret|credential|authorization|netrc)(s|$|[_\-])", re.I)
@@ -101,7 +105,6 @@ class ExperimentLogger:
             self._sdk = importlib.import_module("wandb")
             entity = self.options.get("entity")
             if entity is None:
-                from core.wandb import ENTITY
                 entity = ENTITY
             self.run = self._sdk.init(
                 project=self.options.get("project", "progressive_nas_ga"), entity=entity,
@@ -251,7 +254,6 @@ class ExperimentLogger:
             elif source.suffix == ".json":
                 content = json.dumps(_safe(json.loads(source.read_text())), indent=2, allow_nan=False)
             else:
-                import yaml
                 content = json.dumps(_safe(yaml.safe_load(source.read_text())), indent=2, allow_nan=False)
             relative = source.relative_to(self.directory)
             if source.suffix in (".yaml", ".yml"):

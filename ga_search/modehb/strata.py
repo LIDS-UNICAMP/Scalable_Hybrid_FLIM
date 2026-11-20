@@ -23,6 +23,11 @@ import math
 from typing import Callable, Dict, List, Optional, Sequence
 
 import numpy as np
+import torch
+
+from ga_search.modehb.ops_norm_act import ConvBlock, inception_split
+from ga_search.modehb.pooling_head import EmbeddingHead
+from ga_search.modehb.spifil_ops import SpifilOpsBlock, to_ops_spec
 
 DEFAULT_STRATA = [("tiny", 0, 300_000), ("small", 300_000, 800_000),
                   ("medium", 800_000, 1_500_000), ("huge", 1_500_000, 3_500_000)]
@@ -78,9 +83,6 @@ def stratum_of(params, sc: dict) -> Optional[str]:
 
 def param_estimate(genome: dict) -> int:
     """Encoder (active layers) + EmbeddingHead parameters, built on the meta device."""
-    import torch
-    from ga_search.modehb.ops_norm_act import ConvBlock
-    from ga_search.modehb.pooling_head import EmbeddingHead
     n, cin = 0, 3
     with torch.device("meta"):
         for i in range(int(genome["depth"])):
@@ -99,9 +101,6 @@ def param_count_built(genome: dict) -> int:
     requested widths (SPiFiL only builds fewer), every residual counted as a projection (when SPiFiL
     narrows the previous layer an identity skip becomes one). ``param_estimate`` (ConvBlock) skips
     both: remote_sensing v4 c00015 = 5,251,641 estimated, 5,612,872 measured, 5,797,782 here."""
-    import torch
-    from ga_search.modehb.pooling_head import EmbeddingHead
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock, to_ops_spec
     n, cin = 0, 3
     with torch.device("meta"):
         for i in range(int(genome["depth"])):
@@ -487,7 +486,6 @@ def _spifil_kk(L: dict) -> int:
     """Spatial factor of the widest SPiFiL fit of a layer: D = cin * kk (dwsep pointwise: kk=1,
     its depthwise fits are k^2 on 1 channel). Inception ALWAYS fits a 5x5 branch when
     channels >= 3 (ops_norm_act.inception_split), whatever the genome's ``kernel`` gene."""
-    from ga_search.modehb.ops_norm_act import inception_split
     conv, k = L["conv"], int(L["kernel"])
     if conv == "inception":
         return max(int(bk) for _, bk, _ in inception_split(int(L["channels"]))) ** 2

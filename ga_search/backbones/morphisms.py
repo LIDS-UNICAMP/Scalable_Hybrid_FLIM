@@ -40,16 +40,30 @@ from __future__ import annotations
 
 import copy
 import math
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Union
 
 import torch
 from torch import nn
 
-from ga_search.backbones.build import Backbone, GatedSkip, LowRankHead, refresh_spec
-from ga_search.backbones.spec import (GrowthSpec, LayerInheritance, LayerSpec, OpRecord,
-                                      band_of)
-from ga_search.modehb.ops_norm_act import DecorrelatedBatchNorm, InceptionConv, ZCAWhitening, inception_split
+from ga_search.backbones.build import (
+    Backbone,
+    check_budget,
+    GatedSkip,
+    LowRankHead,
+    measure_cost,
+    refresh_spec,
+)
+from ga_search.backbones.preservation import measure_preservation
+from ga_search.backbones.spec import (
+    band_of,
+    GrowthSpec,
+    LayerInheritance,
+    LayerSpec,
+    OpRecord,
+    PreservationRecord,
+)
+from ga_search.modehb.ops_norm_act import DecorrelatedBatchNorm, inception_split, InceptionConv, ZCAWhitening
 
 
 class MorphismError(ValueError):
@@ -579,12 +593,10 @@ def finalize(res: GrowthResult, x: Optional[torch.Tensor] = None, *, data: Optio
              tol: float = 1e-5, child_budget_class: Optional[str] = None, protect: str = "full") -> GrowthSpec:
     """Mede custo do filho, herança por camada e preservação (se ``x`` for dado) e monta o ``GrowthSpec``.
     ``x``: imagens de TREINO/VALIDAÇÃO (nunca teste); ``data`` descreve a origem (registrada)."""
-    from ga_search.backbones.preservation import measure_preservation
     P, C = res.parent, res.child
     if child_budget_class is not None:
         C.spec.budget_class = child_budget_class
     refresh_spec(C)
-    from ga_search.backbones.build import check_budget
     check_budget(C.spec)
     C.spec.provenance.parent = P.spec.id
     pnames = P.spec.layer_names()
@@ -609,7 +621,6 @@ def finalize(res: GrowthResult, x: Optional[torch.Tensor] = None, *, data: Optio
                                           skip_added=j in res.skip_added))
     htot = sum(p.numel() for p in C.head.parameters())
     hinh = int(sum(int(res.masks[f"head.{k}"].sum()) for k, _ in C.head.named_parameters()))
-    from dataclasses import asdict
     inheritance = {"head": res.head_mode, "per_layer": [asdict(r) for r in per_layer],
                    "head_detail": {"label": C.spec.head.label, "shape_parent": _shapes(P.head),
                                    "shape_child": _shapes(C.head), "n_inherited_elements": hinh,
@@ -620,9 +631,7 @@ def finalize(res: GrowthResult, x: Optional[torch.Tensor] = None, *, data: Optio
         pres = measure_preservation(P, C, res.layer_map, res.out_maps, x, tol=tol, exact_claimed=res.exact_claimed,
                                     data=data)
     else:
-        from ga_search.backbones.spec import PreservationRecord
         pres = PreservationRecord(exact_claimed=res.exact_claimed, tolerance_rel=tol)
-    from ga_search.backbones.build import measure_cost
     ps, cs = (P.spec.cost if P.spec.cost.measured else measure_cost(P)), C.spec.cost
     g = GrowthSpec(parent=P.spec.id, child=C.spec.id, parent_hash=P.spec.arch_hash(), child_hash=C.spec.arch_hash(),
                    operations=list(res.ops), inheritance=inheritance,

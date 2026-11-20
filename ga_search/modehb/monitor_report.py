@@ -10,6 +10,7 @@ Order: highest fidelity first, then newest job. Archived searches (*_C01_*) are 
 """
 from __future__ import annotations
 
+import csv
 import fcntl
 import hashlib
 import json
@@ -18,6 +19,11 @@ import time
 from pathlib import Path
 
 import torch
+
+from ga_search.modehb import wandb_logger as WL
+from ga_search.modehb.run_search import load_config
+from ga_search.modehb.svm_on_demand import evaluate_checkpoint, _test_loader
+from ga_search.progressive_data import load_data
 
 ROOT_GLOBS = ["artifacts/modehb_hybrid", "artifacts/modehb_lemonade",
               "artifacts/modehb_hybrid_C01_*", "artifacts/modehb_lemonade_C01_*",
@@ -152,9 +158,6 @@ def pending():
 
 
 def evaluate_new(max_jobs=None):
-    from ga_search.modehb.run_search import load_config
-    from ga_search.modehb.svm_on_demand import _test_loader, evaluate_checkpoint
-    from ga_search.progressive_data import load_data
     data_cache = {}
     for n, (fid, k, root, ds, st, sig, kind, j, key) in enumerate(pending()[:max_jobs] if max_jobs else pending()):
         if max_jobs is not None and n >= max_jobs:
@@ -203,7 +206,6 @@ def evaluate_new(max_jobs=None):
         print(f"[monitor] {key} orig={rec.get('test_kappa')} cov={rec.get('cov_kappa')} {rec.get('error', '')}", flush=True)
         if "test_kappa" in rec:   # every test result also goes to W&B (external_eval run)
             try:
-                from ga_search.modehb import wandb_logger as WL
                 o, c = res["orig"], res.get("cov")
                 run = WL.ExternalEvalRun(f"{kind}-{sig}-{j['cand_id']}-f{int(fid)}", dataset=ds,
                                          project=cfg["wandb"]["project"], entity=cfg["wandb"]["entity"],
@@ -243,7 +245,6 @@ def _genome_summary(g):
 
 def write_csv():
     """One row per (job, ruler): SVM original (headline) and cov_head, test split1, C=100."""
-    import csv
     lines = OUT_JSONL.read_text().splitlines() if OUT_JSONL.exists() else []
     genomes = {}
     for g in ROOT_GLOBS:

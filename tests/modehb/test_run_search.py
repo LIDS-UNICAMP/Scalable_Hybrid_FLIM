@@ -99,7 +99,6 @@ def test_evaluator_spifil_samples_uses_genome_gene(tmp_path):
 
 
 # ---- fitness_mode: svm_kappa (supervised validation kappa/F1 fitness, opt-in)
-import sys
 import types
 
 import numpy as np
@@ -190,8 +189,7 @@ def _run_fase_d(tmp_path, monkeypatch, mode):
     ev, cfg = _evaluator(tmp_path, monkeypatch, mode)
     _init(ev, cfg, tmp_path)
     calls = _Calls()
-    monkeypatch.setitem(sys.modules, "ga_search.modehb.supervised_fitness",
-                        types.SimpleNamespace(svm_fitness=calls))
+    monkeypatch.setattr(RS, "svm_fitness", calls)
     enc = nn.Sequential(nn.Conv2d(3, 4, 3, padding=1), nn.ReLU())
     monkeypatch.setattr(RS.Evaluator, "_grow", lambda self, *a, **k: (enc, [], []))
     monkeypatch.setattr(ssl_trainers, "train_global_ssl", lambda *a, **k: {"history": [], "steps": 0})

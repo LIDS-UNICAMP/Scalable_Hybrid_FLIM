@@ -20,6 +20,7 @@ import math
 from typing import Optional, Sequence
 
 from ga_search.hmodehb.bk import MIN_EMBED_DIM
+from ga_search.modehb import modehb as M
 
 VERSION = "fitness_v2"
 FLOPS_BOUNDS = (1e6, 1e11)
@@ -92,7 +93,6 @@ def signature(sp: dict) -> str:
 
 def objectives(result: dict):
     """[f0, f1] com os limites fixos (falha -> [1, 1])."""
-    from ga_search.modehb import modehb as M
     return M.objectives(result, False, {"flops_lo": FLOPS_BOUNDS[0], "flops_hi": FLOPS_BOUNDS[1]})
 
 

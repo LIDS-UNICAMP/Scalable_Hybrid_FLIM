@@ -31,12 +31,15 @@ nao adiciona parametros, custa ``n`` forwards (``tta_cost``).
 from __future__ import annotations
 
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch import Tensor
+from torch.utils.checkpoint import checkpoint
 
 EMBED_DIMS = (1280, 1536, 2048, 2560)
 MIN_EMBED_DIM = 1280
@@ -160,7 +163,6 @@ class EmbeddingHead(nn.Module):
             return self._proj_pool(feat_map)
         c = max(1, self.CHUNK_ELEMS // per)
         if torch.is_grad_enabled():
-            from torch.utils.checkpoint import checkpoint
             outs = [checkpoint(self._proj_pool, x, use_reentrant=False) for x in feat_map.split(c, 0)]
         else:
             outs = [self._proj_pool(x) for x in feat_map.split(c, 0)]
@@ -227,7 +229,6 @@ _TLS = threading.local()
 
 def _pool(workers: int):
     """Persistent thread pool shared by the eigh helpers (one per worker count)."""
-    from concurrent.futures import ThreadPoolExecutor
     if workers not in _POOLS:
         _POOLS[workers] = ThreadPoolExecutor(workers, thread_name_prefix="cov_eigh")
     return _POOLS[workers]
@@ -243,7 +244,6 @@ def _eigh_host(a: Tensor, workers: int = 1):
     amplify those noise-only coordinates, so the validation kappa of some WiSE alphas can move (measured:
     P4 remote_sensing, 2 of 5 alphas). Per matrix the result is independent of ``workers``.
     A chunk that does not converge falls back to ``_eigh`` (symmetrize + jitter retries)."""
-    import numpy as np
     c = a.detach().to("cpu", torch.float64).contiguous().numpy()
     parts = [c[i:i + HOST_EIGH_CHUNK] for i in range(0, len(c), HOST_EIGH_CHUNK)]
 

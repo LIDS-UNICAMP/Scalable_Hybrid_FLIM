@@ -7,7 +7,7 @@ Three run kinds share one project (default ``progressive_mo_dehb``):
 * ``ExternalEvalRun`` (job_type="external_eval") -- on-demand SVM probe, never read by search.
 
 Hypervolume math is NOT implemented here: ``hypervolume`` / ``hv_contributions`` come
-from ``ga_search.modehb.modehb`` (lazy import, so this module imports without it).
+from ``ga_search.modehb.modehb``.
 Objectives are assumed in *minimization* form (as passed to the HV functions).
 
 Without network the runs fall back to ``WANDB_MODE=offline`` (sync later with
@@ -25,8 +25,10 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
+from scipy.stats import t
 
 from experiments.constants import WANDB_ENTITY
+from ga_search.modehb import modehb as M
 
 WANDB_PROJECT_MODEHB: str = "progressive_mo_dehb"
 DASHBOARD_NAME: str = "Progressive MO-DEHB: SPiFiL Evolution & SSL Representation Learning"
@@ -49,10 +51,8 @@ def _wandb():
 
 
 def _hv_funcs():
-    """Lazy import of I9's HV functions (kept separate so tests can monkeypatch)."""
-    from ga_search.modehb.modehb import hv_contributions, hypervolume
-
-    return hypervolume, hv_contributions
+    """Return the hypervolume functions used by the dashboard."""
+    return M.hypervolume, M.hv_contributions
 
 
 def _hv(objs: np.ndarray, ref: Sequence[float]) -> float:
@@ -266,7 +266,6 @@ def hv_ci(series_list: Sequence[Sequence[float]], confidence: float = 0.95) -> d
     if n < 2:
         return {"mean": mean, "lo": mean.copy(), "hi": mean.copy(), "n": n}
     try:
-        from scipy.stats import t
 
         crit = float(t.ppf(0.5 + confidence / 2, df=n - 1))
     except Exception:

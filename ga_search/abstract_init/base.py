@@ -32,11 +32,14 @@ Nada em ``ga_search/modehb``, ``flim`` ou na biblioteca SPiFiL é modificado por
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import time
 from dataclasses import dataclass, field
+from importlib.metadata import version
 from typing import Any, Callable, Iterable, Literal, Mapping, Optional, Sequence
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -54,6 +57,8 @@ WeightDict = dict  # dict[str, Tensor]; chaves = nomes do state_dict de SpifilOp
 
 
 from flim.progressive import InfeasibleCandidate  # noqa: E402  (o MODEHB trata como candidato inviável)
+from flim.progressive import _fingerprint
+from ga_search.modehb.spifil_ops import ops_repair, SpifilOpsBlock, to_ops_spec
 
 
 # ─── tipos ────────────────────────────────────────────────────────────────────
@@ -119,7 +124,6 @@ class InitContext:
 
 def _ops_block(spec: dict):
     """``SpifilOpsBlock(spec)`` sem consumir o RNG global (a construção sorteia pesos que serão sobrescritos)."""
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock
     with torch.random.fork_rng(devices=[]):
         return SpifilOpsBlock(spec, int(spec["in_channels"]))
 
@@ -182,7 +186,6 @@ def config_sha256(cfg: Mapping[str, Any]) -> str:
 
 
 def prefix_fingerprint(prefix: Optional[nn.Module]) -> str:
-    from flim.progressive import _fingerprint
     return _fingerprint(nn.Identity() if prefix is None else prefix)
 
 
@@ -199,10 +202,8 @@ def check_train_only(train_data: TrainData) -> None:
 
 
 def _env() -> dict:
-    import numpy as np
     out = {"torch": torch.__version__, "numpy": np.__version__}
     try:
-        from importlib.metadata import version
         out["spifil"] = version("spifil")
     except Exception:
         out["spifil"] = "editable/unpackaged"
@@ -262,7 +263,6 @@ class KernelInitializer:
     # -- usado pelo runner (mesmo retorno de ga_search.modehb.init.init_block)
     def layer_spec(self, genome: dict, layer_idx: int, in_channels: int) -> dict:
         """Camada do genoma → ops spec pedido (reparo do spifil_ops: mesmo vocabulário do gêmeo aleatório)."""
-        from ga_search.modehb.spifil_ops import ops_repair, to_ops_spec
         layer = ops_repair({k: v for k, v in genome["layers"][layer_idx].items() if k != "active"})
         repairs = layer.pop("spifil_repairs", [])
         spec = to_ops_spec(layer, int(in_channels))
@@ -337,7 +337,6 @@ def get_initializer(name: str, **config) -> KernelInitializer:
 
 
 def _load_builtin():
-    import importlib
     for mod in ("spifil0", "spifil1", "spifil2", "spifil3"):
         try:
             importlib.import_module(f"ga_search.abstract_init.{mod}")

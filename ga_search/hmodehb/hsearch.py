@@ -24,10 +24,8 @@ import time
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
-from ga_search.hmodehb import bk as BK
-from ga_search.hmodehb import fitness_v2 as FV
-from ga_search.hmodehb import integrity as I
-from ga_search.modehb import modehb as M
+from ga_search.hmodehb import bk as BK, fitness_v2 as FV, integrity as I
+from ga_search.modehb import modehb as M, strata as S
 
 STATE_VERSION = 1
 
@@ -168,7 +166,6 @@ class HMODEHB(M.MODEHB):
             result = self._call(genome, fid, ctx)
             cost_free = False
         FV.check_decisions(result, self.fitness_spec)   # toda decisao pela regua gravada, senao para tudo
-        from ga_search.modehb import strata as S
         p_meas = result.get("params") if result.get("status", "ok") == "ok" else None
         stratum = S.stratum_of(p_meas if p_meas is not None else p_est, self.strat)
         if result.get("status", "ok") == "ok" and p_meas is not None and int(p_meas) > BK.HARD_CAP:

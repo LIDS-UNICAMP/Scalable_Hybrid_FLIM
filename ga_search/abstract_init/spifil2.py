@@ -49,8 +49,18 @@ from torch import Tensor
 # Interface publicada pelo Agente 2a (research/spifil_b0b4/agent2/interface/base.py,
 # instalada como ga_search/abstract_init/base.py). Dependência dura: o patch do 2a vem antes.
 from ga_search.abstract_init.base import (
-    InfeasibleCandidate, InitBudget, InitContext, KernelInitializer, TrainData, check_prefix_unchanged,
-    check_train_only, make_provenance, prefix_fingerprint, register)
+    check_prefix_unchanged,
+    check_train_only,
+    InfeasibleCandidate,
+    InitBudget,
+    InitContext,
+    KernelInitializer,
+    make_provenance,
+    prefix_fingerprint,
+    register,
+    TrainData,
+)
+from ga_search.modehb.ops_norm_act import inception_split
 
 __all__ = [
     "AugPolicy", "AUG_POLICIES", "make_views_with_theta", "Correspondences", "correspondences",
@@ -904,7 +914,6 @@ class Spifil2Invariant(KernelInitializer):
             w, b = bank(dw(Fx), dw(Fa), dw(Fb), 1, cout, "dwsep.pw")
             weights["conv.pointwise.weight"], bias["conv.pointwise.bias"] = w.reshape(cout, cin, 1, 1), b
         elif kind == "inception":
-            from ga_search.modehb.ops_norm_act import inception_split
             branches = spec.get("inception_branches") or inception_split(cout)
             eff["inception_branches"] = [list(br) for br in branches]
             approx.append("inception_no_cross_branch_diversity")

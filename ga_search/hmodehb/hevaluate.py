@@ -14,10 +14,8 @@ O split de teste nunca e carregado (``progressive_data.load_data`` devolve so tr
 """
 from __future__ import annotations
 
-from ga_search.hmodehb import bk as BK
-from ga_search.hmodehb import fitness_v2 as FV
-from ga_search.hmodehb import integrity as I
-from ga_search.modehb import run_search as RS
+from ga_search.hmodehb import bk as BK, fitness_v2 as FV, integrity as I
+from ga_search.modehb import run_search as RS, supervised_fitness
 
 
 class EmbedDimError(FV.FitnessConfigError):
@@ -48,7 +46,6 @@ class HEvaluator(RS.Evaluator):
         return super()._embed_cov(encoder, head, extra)
 
     def _svm_score(self, tr, va):
-        from ga_search.modehb.supervised_fitness import svm_fitness
         d = int(va.reshape(len(va), -1).shape[1])
         if d < BK.MIN_EMBED_DIM:
             raise EmbedDimError(f"embedding de dimensao {d} < {BK.MIN_EMBED_DIM}")
@@ -59,7 +56,7 @@ class HEvaluator(RS.Evaluator):
         self.__dict__.setdefault("_svm_stamps", []).append({k: kw[k] for k in ("C", "scaler", "whiten", "kappa_weight", "max_train")})
         if getattr(self, "return_pred", False):     # growth v3.1: bootstrap da aceitação (SVM inalterada)
             kw["return_pred"] = True
-        return svm_fitness(tr, self.svm_train_y.numpy(), va, self.val_y.numpy(), seed=self.seed, **kw)
+        return supervised_fitness.svm_fitness(tr, self.svm_train_y.numpy(), va, self.val_y.numpy(), seed=self.seed, **kw)
 
     def _svm_quality(self, encoder, head):
         sv = super()._svm_quality(encoder, head)

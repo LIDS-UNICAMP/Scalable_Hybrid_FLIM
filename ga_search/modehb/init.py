@@ -43,7 +43,14 @@ import math
 from collections import OrderedDict
 
 import torch
+from spifil import LayerSpec, SpifilConvBlock
 from torch import nn
+
+from flim import progressive
+from ga_search.modehb import spifil_ops as so
+from ga_search.modehb.spifil_oom import install as _install_oom_fallback
+from ga_search.modehb.spifil_ops import ops_repair, ops_supported, random_twin_ops
+from src.models.models import init_weights_he
 
 SPIFIL_KERNELS = (3, 5)
 SPIFIL_ACTIVATIONS = ("relu", "relu6", "silu")
@@ -63,7 +70,6 @@ def spifil_supported(layer_spec: dict, *, spifil_ops: bool = False) -> bool:
     of ``ga_search.modehb.spifil_ops`` instead.
     """
     if spifil_ops:
-        from ga_search.modehb.spifil_ops import ops_supported
         return ops_supported(layer_spec)
     return (layer_spec.get("conv", "conv") == "conv"
             and int(layer_spec.get("kernel", 3)) in SPIFIL_KERNELS
@@ -80,7 +86,6 @@ def repair_for_spifil(layer_spec: dict, *, spifil_ops: bool = False) -> dict:
     ``spifil_ops=True`` keeps the extended operators (``spifil_ops.ops_repair``).
     """
     if spifil_ops:
-        from ga_search.modehb.spifil_ops import ops_repair
         return ops_repair(layer_spec)
     out = dict(layer_spec)
     repairs = []
@@ -141,10 +146,7 @@ def random_twin_block(effective_spec: dict, seed: int, *, in_channels: int | Non
     is delegated to ``spifil_ops.random_twin_ops`` (same module structure).
     """
     if effective_spec.get("builder") == "spifil_ops":
-        from ga_search.modehb.spifil_ops import random_twin_ops
         return random_twin_ops(effective_spec, seed, in_channels=in_channels, device=device)
-    from spifil import LayerSpec, SpifilConvBlock
-    from src.models.models import init_weights_he
 
     spec = dict(effective_spec)
     in_ch = int(in_channels or spec.get("in_channels") or 3)
@@ -189,7 +191,6 @@ def init_block(genome: dict, layer_idx: int, prefix, samples, config: dict,
     ``config["spifil_ops"]`` (default False) switches to ``_init_block_ops``.
     """
     if genome.get("init", "spifil") == "spifil":
-        from ga_search.modehb.spifil_oom import install as _install_oom_fallback
         _install_oom_fallback()      # Fisher scorer: blocked recompute only on CUDA OOM
     if (config or {}).get("spifil_ops", False):
         return _init_block_ops(genome, layer_idx, prefix, samples, config, prefix_id)
@@ -205,13 +206,11 @@ def init_block(genome: dict, layer_idx: int, prefix, samples, config: dict,
         # fit_new_block's UniformAllocator would give 0 filters per class ("build_filters needs
         # at least one selected"). Same (already repaired) layer through spifil_ops, whose
         # AutoAllocator builds EXACTLY the requested width (APPROXIMATION of the allocator).
-        from ga_search.modehb import spifil_ops as so
         ops_spec = so.to_ops_spec(layer, _infer_in_channels(prefix, cfg))
         block, prov = so.fit_ops_block(prefix, samples, ops_spec, cfg, prefix_id=prefix_id)
         prov = dict(prov, small_width_route="spifil_ops_exact_alloc")
     elif mode == "spifil":
-        from flim.progressive import fit_new_block
-        block, prov = fit_new_block(prefix, samples, block_spec, cfg, prefix_id=prefix_id)
+        block, prov = progressive.fit_new_block(prefix, samples, block_spec, cfg, prefix_id=prefix_id)
         prov = dict(prov)
     elif mode == "random":
         in_ch = _infer_in_channels(prefix, cfg)
@@ -238,7 +237,6 @@ def _init_block_ops(genome, layer_idx, prefix, samples, config, prefix_id):
     SPiFiL -> ``spifil_ops.fit_ops_block``; random -> ``spifil_ops.random_twin_ops``
     on the requested spec (same module structure as the SPiFiL block).
     """
-    from ga_search.modehb import spifil_ops as so
     layer = repair_for_spifil(genome["layers"][layer_idx], spifil_ops=True)
     repairs = layer.pop("spifil_repairs")
     seed = int(genome.get("seed", 0)) + int(layer_idx)

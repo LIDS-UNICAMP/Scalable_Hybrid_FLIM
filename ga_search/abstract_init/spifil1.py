@@ -62,9 +62,21 @@ import torch.nn.functional as F
 from torch import nn
 
 from ga_search.abstract_init.base import (
-    InfeasibleCandidate, InitContext, KernelInitializer, TrainData, check_prefix_unchanged,
-    check_train_only, config_sha256, make_provenance, prefix_fingerprint, register, validate_init,
+    assemble_block,
+    check_prefix_unchanged,
+    check_train_only,
+    config_sha256,
+    InfeasibleCandidate,
+    InitContext,
+    KernelInitializer,
+    make_provenance,
+    prefix_fingerprint,
+    register,
+    TrainData,
+    validate_init,
 )
+from ga_search.modehb.ops_norm_act import inception_split
+from ga_search.modehb.softhebb import fit_softhebb
 
 __all__ = ["Spifil1Prototypes", "DEFAULT_CONFIG", "fold_whitening", "zca_matrix", "spherical_kmeans",
            "kmeans_euclidean", "select_prototypes", "dense_patches_at"]
@@ -708,7 +720,6 @@ class Spifil1Prototypes(KernelInitializer):
             put("conv.pointwise", w, b, (cout, cin, 1, 1))
             extra_approx.append("dwsep:depthwise_per_channel_then_pointwise_on_linear_dw_output")
         elif kind == "inception":
-            from ga_search.modehb.ops_norm_act import inception_split
             branches = [list(br) for br in (spec.get("inception_branches") or inception_split(cout))]
             eff["inception_branches"] = branches
             for name, bk_, ch in branches:
@@ -748,8 +759,6 @@ class Spifil1Prototypes(KernelInitializer):
 
     # -- SoftHebb (código existente, sem modificação) -------------------------
     def _softhebb(self, W, B, eff, prefix, images, cfg, device, context):
-        from ga_search.abstract_init.base import assemble_block
-        from ga_search.modehb.softhebb import fit_softhebb
         sh = cfg["softhebb"]
         blk = assemble_block(eff, W, B, device=device)
         bs = int(cfg["batch_size"])

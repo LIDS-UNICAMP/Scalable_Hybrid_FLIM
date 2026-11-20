@@ -33,6 +33,10 @@ import copy
 import math
 from typing import Callable, List, Optional, Sequence, Tuple
 
+import torch
+
+from ga_search.modehb import modehb as M
+
 LAYER_KEYS = ("channels", "kernel", "conv", "residual", "activation", "norm", "pool", "softhebb")
 MORPHISMS = ("deepen", "widen", "residual", "kernel")
 
@@ -170,8 +174,7 @@ def random_morph(parent: dict, rng, lc: dict, repair: Callable[[dict], dict], *,
                  max_depth: int = 8) -> Tuple[Optional[dict], Optional[dict]]:
     """Repaired child = parent + one random applicable morphism that SURVIVES the repair
     (the architecture must change). Returns (child, info) or (None, None) after ``max_tries``."""
-    from ga_search.modehb.modehb import arch_hash
-    h0 = arch_hash(_plain_genome(parent))
+    h0 = M.arch_hash(_plain_genome(parent))
     ops = list(lc["operators"])
     for _ in range(int(lc["max_tries"])):
         op = ops[int(rng.integers(len(ops)))]
@@ -179,7 +182,7 @@ def random_morph(parent: dict, rng, lc: dict, repair: Callable[[dict], dict], *,
         if out is None:
             continue
         child = repair(out[0])
-        if arch_hash(child) == h0:
+        if M.arch_hash(child) == h0:
             continue
         info = {**out[1], "n_reuse": reusable_prefix(parent, child),
                 "parent_widths": widths(parent), "child_widths": widths(child)}
@@ -191,8 +194,7 @@ def descendants(seed: dict, n: int, rng, lc: dict, repair: Callable[[dict], dict
                 max_depth: int = 8, op_offset: int = 0) -> List[Tuple[dict, dict]]:
     """``n`` distinct children of the seed, each = seed + one morphism (operators cycled from
     ``operators[op_offset]``)."""
-    from ga_search.modehb.modehb import arch_hash
-    out, seen = [], {arch_hash(_plain_genome(seed))}
+    out, seen = [], {M.arch_hash(_plain_genome(seed))}
     ops = list(lc["operators"])
     tries = 0
     while len(out) < int(n) and tries < 8 * max(int(n), 1):
@@ -202,7 +204,7 @@ def descendants(seed: dict, n: int, rng, lc: dict, repair: Callable[[dict], dict
         if m is None:
             continue
         child = repair(m[0])
-        h = arch_hash(child)
+        h = M.arch_hash(child)
         if h in seen:
             continue
         seen.add(h)
@@ -236,7 +238,6 @@ def inherit_spec(parent_job: dict, n_blocks: int) -> Optional[dict]:
 def load_inherited_blocks(inherit: dict, device) -> Tuple[list, list]:
     """(blocks, effective_specs) of the first ``n_blocks`` blocks of the parent's checkpoint
     (the evaluated, i.e. WiSE-selected, encoder)."""
-    import torch
     ck = torch.load(inherit["checkpoint"], map_location=device, weights_only=False)
     enc = ck["encoder"]
     n = int(inherit["n_blocks"])

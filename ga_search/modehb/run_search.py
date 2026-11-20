@@ -41,12 +41,17 @@ EmbeddingEvaluator metrics are still computed and logged as diagnostics. Test sp
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
+import functools
 import hashlib
-import random
 import json
+import os
+import random
 import subprocess
 import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -55,7 +60,25 @@ import yaml
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from ga_search.modehb import modehb as M
+from ga_search import progressive_data
+from ga_search.modehb import (
+    external_seed as ES,
+    init as I,
+    local_ae,
+    modehb as M,
+    ssl_trainers,
+    wandb_logger as WL,
+)
+from ga_search.modehb.embedding_eval import EmbeddingEvaluator
+from ga_search.modehb.external_seed import ElementProtect, external_inherit, prepare, resolve_config
+from ga_search.modehb.init import kernel_diagnostics, repair_for_spifil
+from ga_search.modehb.lemonade import load_inherited_blocks
+from ga_search.modehb.ops_norm_act import ConvBlock, make_norm, ZCAWhitening
+from ga_search.modehb.pooling_head import CovReadout, EmbeddingHead, encode_tta, tta_transforms
+from ga_search.modehb.so2_readout import So2Readout
+from ga_search.modehb.softhebb import fit_softhebb
+from ga_search.modehb.supervised_fitness import svm_fitness
+from ga_search.progressive_cost import profile_model
 
 DEFAULTS = dict(
     output_dir="artifacts/modehb/run", seed=0, device="auto", dataset_name=None,
@@ -189,7 +212,6 @@ def from_search_yaml(raw: dict, dataset: str, seed=None) -> dict:
 
 
 def _external_seed_cfg(raw: dict, dataset: str, ds_cfg: dict) -> dict:
-    from ga_search.modehb.external_seed import resolve_config
     es = dict(raw["external_seed"])
     d = ((raw.get("pnas_cs") or {}).get("external_seed_dirs") or {}).get(dataset)
     if d and (raw.get("pnas_cs") or {}).get("enabled"):   # PNAS-CS per-dataset seed directory (ham10000: train-only)
@@ -337,7 +359,6 @@ class _Inference(nn.Module):
 
 def profile(encoder, head, cost_cfg, image_size):
     """profile_model (Conv2d/Linear MACs, latency) for 1280-d; same methodology otherwise."""
-    from ga_search.progressive_cost import profile_model
     cfg = {**cost_cfg, "image_size": image_size, "in_channels": 3}
     wrapper = _Inference(encoder, head)
     if getattr(head, "nominal_dim", 1280) == 1280:
@@ -456,10 +477,9 @@ class Evaluator:
 
     # ---- data
     def _load_data(self):
-        from ga_search.progressive_data import load_data
         d = dict(self.cfg["data"])
         d.setdefault("seed", self.seed)
-        train_loader, val_loader, selected, identity = load_data(
+        train_loader, val_loader, selected, identity = progressive_data.load_data(
             {k: v for k, v in d.items() if k not in ("ram_cache", "val_max_samples", "drop_last")},
             self.out / "data")
         self.samples, self.identity = selected, identity
@@ -516,7 +536,6 @@ class Evaluator:
     def _embed(self, encoder, head, x, tta: int = 1, readout: str = "head"):
         """Eval-mode embeddings of a RAM tensor, AMP on CUDA. ``tta`` > 1: mean over the
         rot/flip views of ``pooling_head.encode_tta`` (8 = eval/svm.py ``gem_tta``)."""
-        from ga_search.modehb.pooling_head import encode_tta
         encoder.eval(), head.eval()
         bs = int(self.cfg["data"].get("batch_size", 32))
         # growth_fix4: ``embed_amp=False`` (atributo da instância) = leitura fp32; padrão histórico inalterado
@@ -532,7 +551,6 @@ class Evaluator:
     @torch.no_grad()
     def _embed_cov(self, encoder, head, extra=None):
         """CovReadout fitted on train pixels (label-free) -> (train, val[, extra]) features."""
-        from ga_search.modehb.pooling_head import CovReadout
         encoder.eval(), head.eval()
         k = int((self.cfg["eval"].get("svm_fitness") or {}).get("cov_k", 64))
         sp = self._fitness_speed()
@@ -591,7 +609,6 @@ class Evaluator:
         if readout == "cov_head":            # second-order readout (pooling_head.CovReadout)
             return self._embed_cov(encoder, head)
         if readout in ("so2_4096", "so2_1280"):   # v4: the REPORTED readout (readout_x so2_*_pca), fp32
-            from ga_search.modehb.so2_readout import So2Readout
             r = So2Readout(D=int(readout.split("_")[1]), n_px=int(kw.get("so2_n_px", 64)), seed=0)
             bs = int(kw.get("so2_batch_size", 16))
             r.fit(encoder, self.svm_train_x, self.device, bs)
@@ -603,7 +620,6 @@ class Evaluator:
 
     def _svm_score(self, tr, va):
         """CPU part of ``_svm_quality``: the repo SVM (``supervised_fitness.svm_fitness``) on features."""
-        from ga_search.modehb.supervised_fitness import svm_fitness
         kw = dict(self.cfg["eval"].get("svm_fitness") or {})
         kw = {k: kw[k] for k in ("C", "scaler", "max_train", "kappa_weight", "whiten", "gram_reduce") if k in kw}
         if "C" in kw:
@@ -650,7 +666,6 @@ class Evaluator:
         try:
             result = self._evaluate(genome, fidelity, ctx, cand_dir, run)
         except Exception as exc:
-            import traceback
             (cand_dir / "error.txt").write_text(traceback.format_exc())   # full traceback per failure
             try:
                 run.alert("evaluation failed", f"{type(exc).__name__}: {exc}", "ERROR")
@@ -711,7 +726,6 @@ class Evaluator:
         w = self.cfg["wandb"]
         if not w.get("enabled"):
             return _NullRun()
-        from ga_search.modehb import wandb_logger as WL
         kw = {k: w[k] for k in ("project", "entity", "mode") if w.get(k)}
         return _MonotonicRun(WL.start_candidate(
             genome, self.dataset, fidelity, ctx["parent_id"], ctx["generation"], self.seed,
@@ -758,7 +772,6 @@ class Evaluator:
         else:
             inh = ctx.get("inherit")
             if genome.get("external") and not inh:   # external pretrained seed (+ its growth grid)
-                from ga_search.modehb.external_seed import external_inherit
                 inh = external_inherit(self.cfg["search"]["external_seed"], genome, self.out)
             if inh and inh.get("layer_map") is not None:   # function-preserving (Net2Net) growth
                 encoder, specs, layer_logs = self._grow_fp(genome, ctx, ae_ep, seed, run, inh)
@@ -768,19 +781,16 @@ class Evaluator:
                 encoder, specs, layer_logs = self._grow(genome, ctx, ae_ep, seed, run,
                                                         **({"ae_off": True} if ae_off else {}))
             c_out = self._out_channels(encoder)
-            from ga_search.modehb.pooling_head import EmbeddingHead
             torch.manual_seed(seed)
             head = EmbeddingHead(c_out, int(genome["embed_dim"]), genome["pooling"]).to(self.device)
             ssl_epochs, step_offset = ssl_ep, 0
             new_names = [f"{genome['depth'] - 1}."]   # last block + head get lr_new
             anchor = {"encoder": {k: v.detach().clone() for k, v in encoder.state_dict().items()},
                       "head": {k: v.detach().clone() for k, v in head.state_dict().items()}}
-        from ga_search.modehb.ssl_trainers import train_global_ssl
-        from ga_search.modehb.external_seed import ElementProtect
         masks = self._fp_masks                        # None: protect scales every conv (SPiFiL lineage)
         p_scale = M.PROTECT_LR_SCALE[genome.get("protect", "full")]
         with ElementProtect(encoder, masks, p_scale):   # fp growth: protect only the inherited elements
-            ssl_log = train_global_ssl(encoder, head, self.train_loader, genome["ssl"], genome["reg"],
+            ssl_log = ssl_trainers.train_global_ssl(encoder, head, self.train_loader, genome["ssl"], genome["reg"],
                                        ssl_epochs, float(tr["lr_old"]), float(tr["lr_new"]), new_names,
                                        self.device, run, seed, float(tr["sigreg_lambda"]),
                                        step_offset=step_offset, max_steps_per_epoch=tr.get("max_steps_per_epoch"),
@@ -799,7 +809,6 @@ class Evaluator:
         prev = self._load_emb(resume["result"].get("embedding_path")) if resume else None
         src = ctx.get("twin_source")
         other = self._load_emb(src["result"].get("embedding_path")) if src else None
-        from ga_search.modehb.embedding_eval import EmbeddingEvaluator
         evaluator = EmbeddingEvaluator(ev.get("embedding_eval") or None)
         metrics = evaluator.evaluate(views, prev, other,
                                      structural_rank=min(head.out_dim, head.n_blocks * head.in_ch))
@@ -892,7 +901,6 @@ class Evaluator:
                     load(a)
                     svs.append(self._svm_score(*self._svm_features(encoder, head)))
             else:                            # GPU features of alpha i+1 overlap the libsvm fits of <= i
-                from concurrent.futures import ThreadPoolExecutor
                 futs = []
                 with ThreadPoolExecutor(workers, thread_name_prefix="wise_svm") as ex:
                     try:
@@ -924,8 +932,6 @@ class Evaluator:
         """``inherit`` (opt-in, LEMONADE ``ctx["inherit"]``): the first ``inherit["n_blocks"]``
         blocks are the parent's TRAINED blocks (``lemonade.load_inherited_blocks``), not re-fit;
         only the following layers get SPiFiL init + local AE. None = original behaviour."""
-        from ga_search.modehb import init as I
-        from ga_search.modehb.local_ae import train_local_ae
         tr = self.cfg["train"]
         blocks, specs, logs = [], [], []
         cin = 3
@@ -934,7 +940,6 @@ class Evaluator:
         if inherit and inherit.get("prebuilt") is not None:   # _grow_fp: function-preserving prefix
             inh_blocks, inh_specs = inherit["prebuilt"]
         elif inherit:
-            from ga_search.modehb.lemonade import load_inherited_blocks
             inh_blocks, inh_specs = load_inherited_blocks(inherit, self.device)
             (run.log_now if hasattr(run, "log_now") else run.log)(
                 {"lemonade/n_inherited_blocks": len(inh_blocks),
@@ -986,7 +991,6 @@ class Evaluator:
                 eff = prov.get("effective_spec", I.to_block_spec(L))
                 post_norm = True
             else:                                     # random lineage, operator outside SPiFiL
-                from ga_search.modehb.ops_norm_act import ConvBlock
                 with torch.random.fork_rng(devices=[]):
                     torch.manual_seed(seed + i)
                     block = ConvBlock({**L, "in_channels": cin})
@@ -999,11 +1003,9 @@ class Evaluator:
             block = block.to(self.device)
             if (post_norm and L["norm"] not in ("none", "batch")   # init.py: only BN is native
                     and not (isinstance(eff, dict) and eff.get("norm_in_block"))):  # spifil_ops
-                from ga_search.modehb.ops_norm_act import make_norm
                 c = self._out_channels(nn.Sequential(prefix, block), cin_check=False)
                 block = nn.Sequential(block, make_norm(L["norm"], c)).to(self.device)
             if L.get("softhebb"):
-                from ga_search.modehb.softhebb import fit_softhebb
                 conv = next(m for m in block.modules() if isinstance(m, nn.Conv2d))
                 sh = tr["softhebb"]
                 fit_softhebb(conv, self.train_loader, int(sh["epochs"]), float(sh["lr"]),
@@ -1013,7 +1015,7 @@ class Evaluator:
             if ae_off:                                 # PNAS-CS Phase 0 ablation arm "no AE"
                 ae = {"skipped": "phase0_ae_off"}
             else:
-                ae = train_local_ae(prefix, block, self.train_loader, genome["ae_target"], ae_ep,
+                ae = local_ae.train_local_ae(prefix, block, self.train_loader, genome["ae_target"], ae_ep,
                                     float(tr["lr_ae"]), self.device, run, seed + i,
                                     conv_lr_scale=M.PROTECT_LR_SCALE[genome.get("protect", "full")]
                                     if genome["init"] == "spifil" and not (inherit or {}).get("free_new") else 1.0,
@@ -1040,8 +1042,6 @@ class Evaluator:
         new elements, the inherited ones moving at ``protect`` x lr (ElementProtect), new ones free;
         (3) the remaining layers (first unmappable one onwards) through ``_grow`` (SPiFiL + AE, free).
         Sets ``self._fp_masks`` (inherited elements, encoder parameter names) for SSL / checkpoint."""
-        from ga_search.modehb import external_seed as ES
-        from ga_search.modehb.local_ae import train_local_ae
         tr = self.cfg["train"]
         parents, _ = ES.load_parent_blocks(inherit["checkpoint"], self.device)
         with torch.no_grad():                         # ACTUAL widths (SPiFiL may have built fewer)
@@ -1091,7 +1091,7 @@ class Evaluator:
                 continue
             prefix = nn.Sequential(*g.blocks[:i]).to(self.device).eval()
             with ES.ElementProtect(blk, mk, scale):
-                ae = train_local_ae(prefix, blk, self.train_loader, genome["ae_target"], ae_ep,
+                ae = local_ae.train_local_ae(prefix, blk, self.train_loader, genome["ae_target"], ae_ep,
                                     float(tr["lr_ae"]), self.device, run, seed + i, conv_lr_scale=1.0,
                                     decoder_warmup_frac=M.AE_WARMUP_FRAC[genome.get("ae_schedule", "joint")],
                                     **_amp_kw(self))
@@ -1114,7 +1114,6 @@ class Evaluator:
     @torch.no_grad()
     def _log_init_diag(self, i, prefix, block, prov, run):
         """Kernel/activation diagnostics of the freshly initialised layer (before Fase B)."""
-        from ga_search.modehb.init import kernel_diagnostics
         conv = next((m for m in block.modules() if isinstance(m, nn.Conv2d)), None)
         if conv is None:
             return
@@ -1131,7 +1130,6 @@ class Evaluator:
         (run.log_now if hasattr(run, "log_now") else run.log)(rec)
 
     def _fit_zca(self, prefix, block):
-        from ga_search.modehb.ops_norm_act import ZCAWhitening
         zcas = [m for m in block.modules() if isinstance(m, ZCAWhitening)]
         if not zcas:
             return
@@ -1162,7 +1160,6 @@ class Evaluator:
 
     @torch.no_grad()
     def _views(self, encoder, head):
-        from ga_search.modehb.pooling_head import tta_transforms
         ev = self.cfg["eval"]
         encoder.eval(), head.eval()
         out = []
@@ -1202,7 +1199,6 @@ class _ImagesOnly(torch.utils.data.Dataset):
 
 def _blas_threads(n):
     """Context limiting the BLAS pools (numpy's and scipy's OpenBLAS) to ``n`` threads; None = no-op."""
-    import contextlib
     if not n:
         return contextlib.nullcontext()
     try:
@@ -1223,11 +1219,9 @@ def _controller(cfg):
     w = cfg["wandb"]
     if not w.get("enabled"):
         return None
-    from ga_search.modehb import wandb_logger as WL
     s = {**M.DEFAULTS, **cfg["search"]}
     n_obj = 3 if s["use_latency"] else 2
     kw = {k: w[k] for k in ("project", "entity", "mode") if w.get(k)}
-    import hashlib
     # one controller run per search directory: a restart RESUMES it (same panels, no frozen copies)
     # The SVM fitness is part of the controller identity: same dir re-run with another C/kappa_weight
     # gets a NEW controller (no C=0.1 and C=100 curves mixed). Legacy fitness (C=0.1, kw=0.75) keeps the old id.
@@ -1253,7 +1247,6 @@ def _cap_cpu_threads():
     on 64 spinning threads (jaci: 2900% CPU per search, load 330). So the env vars are exported first
     (read when a BLAS/OpenMP runtime loads, also by child processes) and scipy.linalg / sklearn.svm are
     imported BEFORE the limit. Same SVM (core.svm.fit_svm untouched); only the BLAS thread count."""
-    import os
     n = int(os.environ.get("MODEHB_THREADS") or max(4, (os.cpu_count() or 48) // 12))
     for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ[var] = str(n)
@@ -1295,13 +1288,10 @@ def main(argv=None):
     np.random.seed(int(cfg["seed"]))
     evaluator = Evaluator(cfg, out)
     if cfg["search"].get("external_seed"):              # opt-in: convert once; missing file -> warning, no seed
-        from ga_search.modehb.external_seed import prepare
         cfg["search"]["external_seed"] = prepare(cfg["search"]["external_seed"], out)
     controller = _controller(cfg)
     spifil_repair = None
     if cfg.get("spifil", {}).get("spifil_ops", False):      # opt-in: keep extended operators
-        import functools
-        from ga_search.modehb.init import repair_for_spifil
         spifil_repair = functools.partial(repair_for_spifil, spifil_ops=True)
     # real donors per class (a class with < k training images gives fewer SPiFiL seeds)
     cfg["search"]["spifil_pool_sizes"] = [len(v) for _, v in sorted(evaluator.spifil_pool.items())]
