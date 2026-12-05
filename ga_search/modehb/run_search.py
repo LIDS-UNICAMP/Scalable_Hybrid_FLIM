@@ -207,7 +207,7 @@ def from_search_yaml(raw: dict, dataset: str, seed=None) -> dict:
                              "svm_fitness": dict(raw.get("svm_fitness") or {})}}
            if raw.get("fitness_mode") else {}),
         # opt-in extended SPiFiL operators (init.init_block -> spifil_ops); key absent when off
-        **({"spifil": {"spifil_ops": True}} if raw.get("spifil_ops", False) else {}),
+        "spifil": {**({"spifil_ops": True} if raw.get("spifil_ops", False) else {}), "superpixels": raw.get("superpixels", "disf")},
     }
 
 

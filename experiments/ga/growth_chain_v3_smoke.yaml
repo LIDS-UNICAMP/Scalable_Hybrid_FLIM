@@ -1,0 +1,13 @@
+# cadeia de crescimento B0->B4 v3 — SMOKE em CPU (15 min).
+#   python -m experiments.ray.launch experiments/ga/growth_chain_v3_smoke.yaml
+yaml_s: [growth_chain_v3.yaml, _base/smoke_cpu.yaml]
+name: growth_chain_v3_smoke
+
+runner_args:
+  gset:                        # --gset: config de crescimento
+    fid_low: 1
+    fid_high: 3
+    generations: 1
+    n_children: 1
+    n_parents: 1
+    end_band: B1

@@ -1,0 +1,204 @@
+QUADRO ANTES → DEPOIS (HAM10000)
+                     ANTES 1 (pai B0)     ANTES 2 (filha B1g0c05)     DEPOIS (rede de rosto)
+Encoder              23.828               241.662 (alargada + concat)  241.662 (IGUAL à filha)
+Pesos do encoder     base HAM10000        base HAM10000                refeitos com SPiFiL nos rostos, depois SSL
+Cabeça               do GA                do GA                        BN2d + 3 convs separáveis + GeM + FC 1024→512 + BN1d  ★
+Params da cabeça     145.920              360.960                      1.228.177
+Saída                2560                 2560                         512
+Total                169.748              602.622                      1.469.839
+Entrada              224×224              224×224                      112×112 (por isso os mapas têm metade do lado)
+
+======================================================================================================================================================
+ANTES (1) — HAM10000 — rede do GA PAI B0 c00025-f5 (antes de crescer; não é treinada nos rostos)
+======================================================================================================================================================
+Layer (nome)                      Tipo (kernel in→out s=stride g=groups)    Saída                    Param #  Operação
+------------------------------------------------------------------------------------------------------------------------------------------------------
+--- bloco encoder.0 (SpifilOpsBlock), entrada [1, 3, 224, 224]
+encoder.0.conv.branches.b1        Conv2d k1x1 3→7 s1 p0 g1                  [1, 7, 224, 224]              28
+encoder.0.conv.branches.b3        Conv2d k3x3 3→7 s1 p1 g1                  [1, 7, 224, 224]             196
+encoder.0.conv.branches.b5        Conv2d k5x5 3→7 s1 p2 g1                  [1, 7, 224, 224]             532
+encoder.0.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 3, 224, 224]               0  não muda shape: MaxPool2d
+encoder.0.conv.branches.pool.proj Conv2d k1x1 3→7 s1 p0 g1                  [1, 7, 224, 224]              28
+encoder.0.conv ·cat               torch.cat 7+7+7+7                         [1, 28, 224, 224]              0  concat dos 4 ramos inception
+encoder.0.norm                    Identity                                  [1, 28, 224, 224]              0  não muda shape: Identity (nada)
+encoder.0.activation              SELU                                      [1, 28, 224, 224]              0  não muda shape: SELU
+encoder.0.dropout                 Identity                                  [1, 28, 224, 224]              0  não muda shape: Identity (nada)
+encoder.0.pool                    MaxPool2d k3 s2 p1                        [1, 28, 112, 112]              0
+--- bloco encoder.1 (SpifilOpsBlock), entrada [1, 28, 112, 112]
+encoder.1.conv.branches.b1        Conv2d k1x1 28→7 s1 p0 g1                 [1, 7, 112, 112]             203
+encoder.1.conv.branches.b3        Conv2d k3x3 28→7 s1 p1 g1                 [1, 7, 112, 112]           1,771
+encoder.1.conv.branches.b5        Conv2d k5x5 28→7 s1 p2 g1                 [1, 7, 112, 112]           4,907
+encoder.1.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 28, 112, 112]              0  não muda shape: MaxPool2d
+encoder.1.conv.branches.pool.proj Conv2d k1x1 28→7 s1 p0 g1                 [1, 7, 112, 112]             203
+encoder.1.conv ·cat               torch.cat 7+7+7+7                         [1, 28, 112, 112]              0  concat dos 4 ramos inception
+encoder.1.norm.0                  BatchNorm2d 28                            [1, 28, 112, 112]             56  não muda shape: BatchNorm2d
+encoder.1.norm.1                  ZCAWhitening 28 (ajustado=True)           [1, 28, 112, 112]              0  não muda shape: ZCAWhitening
+encoder.1.activation              SELU                                      [1, 28, 112, 112]              0  não muda shape: SELU
+encoder.1.dropout                 Identity                                  [1, 28, 112, 112]              0  não muda shape: Identity (nada)
+encoder.1.pool                    AvgPool2d k3 s2 p1                        [1, 28, 56, 56]                0
+--- bloco encoder.2 (SpifilOpsBlock), entrada [1, 28, 56, 56]
+encoder.2.conv.branches.b1        Conv2d k1x1 28→14 s1 p0 g1                [1, 14, 56, 56]              406
+encoder.2.conv.branches.b3        Conv2d k3x3 28→14 s1 p1 g1                [1, 14, 56, 56]            3,542
+encoder.2.conv.branches.b5        Conv2d k5x5 28→14 s1 p2 g1                [1, 14, 56, 56]            9,814
+encoder.2.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 28, 56, 56]                0  não muda shape: MaxPool2d
+encoder.2.conv.branches.pool.proj Conv2d k1x1 28→14 s1 p0 g1                [1, 14, 56, 56]              406
+encoder.2.conv ·cat               torch.cat 14+14+14+14                     [1, 56, 56, 56]                0  concat dos 4 ramos inception
+encoder.2.norm.0                  BatchNorm2d 56                            [1, 56, 56, 56]              112  não muda shape: BatchNorm2d
+encoder.2.norm.1                  ZCAWhitening 56 (ajustado=True)           [1, 56, 56, 56]                0  não muda shape: ZCAWhitening
+encoder.2.activation              SiLU                                      [1, 56, 56, 56]                0  não muda shape: SiLU
+encoder.2.dropout                 Identity                                  [1, 56, 56, 56]                0  não muda shape: Identity (nada)
+encoder.2.skip                    Conv2d k1x1 28→56 s1 p0 g1                [1, 56, 56, 56]            1,624  projeção do residual (skip)
+encoder.2 ·soma                   y + skip(x)                               [1, 56, 56, 56]                0  não muda shape: soma residual
+encoder.2.pool                    Identity                                  [1, 56, 56, 56]                0  não muda shape: Identity (nada)
+--- cabeça (EmbeddingHead), entrada [1, 56, 56, 56]
+head.proj.0                       Conv2d k1x1 56→2560 s1 p0 g1              [1, 2560, 56, 56]        145,920
+head ·pool                        pooling gem (função)                      [1, 2560]                      0  mapa → vetor (embedding do GA)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Total params: 169,748
+Encoder: 23,828
+Cabeça do GA (EmbeddingHead): 145,920
+Checkpoint do GA: modehb_hybrid/ham10000/state/seed42/candidates/c00025/f5/encoder.pt
+Carga strict=True dos pesos do checkpoint: encoder OK, cabeça OK
+Conferência: montado 169,748 | checkpoint 169,748 | receita 169,748 -> BATE
+Buffers (fora dos params): 4,176 no total; ZCA: encoder.1.norm.1.mu 28; encoder.1.norm.1.W 784; encoder.2.norm.1.mu 56; encoder.2.norm.1.W 3,136
+Entrada: 1×3×224×224
+Embedding: [1, 2560]
+
+======================================================================================================================================================
+ANTES (2) — HAM10000 — rede do GA FILHA B1g0c05-f15 (crescida; encoder + cabeça do GA)
+======================================================================================================================================================
+Layer (nome)                      Tipo (kernel in→out s=stride g=groups)    Saída                    Param #  Operação
+------------------------------------------------------------------------------------------------------------------------------------------------------
+--- bloco encoder.0 (SpifilOpsBlock), entrada [1, 3, 224, 224]
+encoder.0.conv.branches.b1        Conv2d k1x1 3→19 s1 p0 g1                 [1, 19, 224, 224]             76  [HERDADA e alargada: 28 herdados + 48 novos]
+encoder.0.conv.branches.b3        Conv2d k3x3 3→17 s1 p1 g1                 [1, 17, 224, 224]            476  [HERDADA e alargada: 196 herdados + 280 novos]
+encoder.0.conv.branches.b5        Conv2d k5x5 3→17 s1 p2 g1                 [1, 17, 224, 224]          1,292  [HERDADA e alargada: 532 herdados + 760 novos]
+encoder.0.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 3, 224, 224]               0  não muda shape: MaxPool2d  [HERDADA]
+encoder.0.conv.branches.pool.proj Conv2d k1x1 3→17 s1 p0 g1                 [1, 17, 224, 224]             68  [HERDADA e alargada: 28 herdados + 40 novos]
+encoder.0.conv ·cat               torch.cat 19+17+17+17                     [1, 70, 224, 224]              0  concat dos 4 ramos inception
+encoder.0.norm                    Identity                                  [1, 70, 224, 224]              0  não muda shape: Identity (nada)  [HERDADA]
+encoder.0.activation              SELU                                      [1, 70, 224, 224]              0  não muda shape: SELU  [HERDADA]
+encoder.0.dropout                 Identity                                  [1, 70, 224, 224]              0  não muda shape: Identity (nada)  [HERDADA]
+encoder.0.pool                    MaxPool2d k3 s2 p1                        [1, 70, 112, 112]              0  [HERDADA]
+--- bloco encoder.1 (DenseOutSpifilOpsBlock), entrada [1, 70, 112, 112]
+encoder.1.conv.branches.b1        Conv2d k1x1 70→19 s1 p0 g1                [1, 19, 112, 112]          1,349  [HERDADA e alargada: 203 herdados + 1,146 novos]
+encoder.1.conv.branches.b3        Conv2d k3x3 70→17 s1 p1 g1                [1, 17, 112, 112]         10,727  [HERDADA e alargada: 1,771 herdados + 8,956 novos]
+encoder.1.conv.branches.b5        Conv2d k5x5 70→17 s1 p2 g1                [1, 17, 112, 112]         29,767  [HERDADA e alargada: 4,907 herdados + 24,860 novos]
+encoder.1.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 70, 112, 112]              0  não muda shape: MaxPool2d  [HERDADA]
+encoder.1.conv.branches.pool.proj Conv2d k1x1 70→17 s1 p0 g1                [1, 17, 112, 112]          1,207  [HERDADA e alargada: 203 herdados + 1,004 novos]
+encoder.1.conv ·cat               torch.cat 19+17+17+17                     [1, 70, 112, 112]              0  concat dos 4 ramos inception
+encoder.1.norm.0                  BatchNorm2d 70                            [1, 70, 112, 112]            140  não muda shape: BatchNorm2d  [HERDADA e alargada: 56 herdados + 84 novos]
+encoder.1.norm.1                  ZCAWhitening 70 (ajustado=True)           [1, 70, 112, 112]              0  não muda shape: ZCAWhitening  [HERDADA e alargada; sem params]
+encoder.1.activation              SELU                                      [1, 70, 112, 112]              0  não muda shape: SELU  [HERDADA]
+encoder.1.dropout                 Identity                                  [1, 70, 112, 112]              0  não muda shape: Identity (nada)  [HERDADA]
+encoder.1.pool                    AvgPool2d k3 s2 p1                        [1, 70, 56, 56]                0  [HERDADA]
+encoder.1 ·dense_pool             adaptive_avg_pool2d 112→56                [1, 70, 56, 56]                0  atalho denso (dense_concat): reduz a ENTRADA do bloco [NOVO]
+encoder.1 ·dense_cat              torch.cat 70+70                           [1, 140, 56, 56]               0  dense_concat: [saída do bloco, entrada reduzida] [NOVO]
+--- bloco encoder.2 (SpifilOpsBlock), entrada [1, 140, 56, 56]
+encoder.2.conv.branches.b1        Conv2d k1x1 140→35 s1 p0 g1               [1, 35, 56, 56]            4,935  [HERDADA e alargada: 406 herdados + 4,529 novos]
+encoder.2.conv.branches.b3        Conv2d k3x3 140→35 s1 p1 g1               [1, 35, 56, 56]           44,135  [HERDADA e alargada: 3,542 herdados + 40,593 novos]
+encoder.2.conv.branches.b5        Conv2d k5x5 140→35 s1 p2 g1               [1, 35, 56, 56]          122,535  [HERDADA e alargada: 9,814 herdados + 112,721 novos]
+encoder.2.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 140, 56, 56]               0  não muda shape: MaxPool2d  [HERDADA]
+encoder.2.conv.branches.pool.proj Conv2d k1x1 140→35 s1 p0 g1               [1, 35, 56, 56]            4,935  [HERDADA e alargada: 406 herdados + 4,529 novos]
+encoder.2.conv ·cat               torch.cat 35+35+35+35                     [1, 140, 56, 56]               0  concat dos 4 ramos inception
+encoder.2.norm.0                  BatchNorm2d 140                           [1, 140, 56, 56]             280  não muda shape: BatchNorm2d  [HERDADA e alargada: 112 herdados + 168 novos]
+encoder.2.norm.1                  ZCAWhitening 140 (ajustado=True)          [1, 140, 56, 56]               0  não muda shape: ZCAWhitening  [HERDADA e alargada; sem params]
+encoder.2.activation              SiLU                                      [1, 140, 56, 56]               0  não muda shape: SiLU  [HERDADA]
+encoder.2.dropout                 Identity                                  [1, 140, 56, 56]               0  não muda shape: Identity (nada)  [HERDADA]
+encoder.2.skip                    Conv2d k1x1 140→140 s1 p0 g1              [1, 140, 56, 56]          19,740  não muda shape: projeção do residual (skip)  [HERDADA e alargada: 1,624 herdados + 18,116 novos]
+encoder.2 ·soma                   y + skip(x)                               [1, 140, 56, 56]               0  não muda shape: soma residual
+encoder.2.pool                    Identity                                  [1, 140, 56, 56]               0  não muda shape: Identity (nada)  [HERDADA]
+--- cabeça (EmbeddingHead), entrada [1, 140, 56, 56]
+head.proj.0                       Conv2d k1x1 140→2560 s1 p0 g1             [1, 2560, 56, 56]        360,960  [HERDADA e alargada: 145,920 herdados + 215,040 novos]
+head ·pool                        pooling gem (função)                      [1, 2560]                      0  mapa → vetor (embedding do GA)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Total params: 602,622
+Encoder: 241,662
+Cabeça do GA (EmbeddingHead): 360,960
+Checkpoint: hmodehb_b0b4/growth_v3_jaci/ae_so2/ham10000/seed42/nodes/B1g0c05/f15/backbone.pt, strict=True OK
+Conferência: montado 602,622 | receita growth.params 602,622 -> BATE
+Buffers (fora dos params): 25,134 no total; ZCA: encoder.1.norm.1.mu 70; encoder.1.norm.1.W 4,900; encoder.2.norm.1.mu 140; encoder.2.norm.1.W 19,600
+Entrada: 1×3×224×224
+Embedding: [1, 2560]
+
+======================================================================================================================================================
+DEPOIS — HAM10000 — COMO TREINA HOJE nos rostos: encoder B1g0c05-f15 + GemHead 512
+pesos: artifacts/face_models/fr_ham10000_adafacessl_gem_webface4m/fr_ham10000_adafacessl_gem_webface4m_lfw_split1_pct100/best.pt (época 7), load_state_dict strict=True OK
+======================================================================================================================================================
+Layer (nome)                      Tipo (kernel in→out s=stride g=groups)    Saída                    Param #  Operação
+------------------------------------------------------------------------------------------------------------------------------------------------------
+--- bloco 0.0 (SpifilOpsBlock), entrada [1, 3, 112, 112]
+0.0.conv.branches.b1              Conv2d k1x1 3→19 s1 p0 g1                 [1, 19, 112, 112]             76  [HERDADA e alargada: 28 herdados + 48 novos]
+0.0.conv.branches.b3              Conv2d k3x3 3→17 s1 p1 g1                 [1, 17, 112, 112]            476  [HERDADA e alargada: 196 herdados + 280 novos]
+0.0.conv.branches.b5              Conv2d k5x5 3→17 s1 p2 g1                 [1, 17, 112, 112]          1,292  [HERDADA e alargada: 532 herdados + 760 novos]
+0.0.conv.branches.pool.pool       MaxPool2d k3 s1 p1                        [1, 3, 112, 112]               0  não muda shape: MaxPool2d  [HERDADA]
+0.0.conv.branches.pool.proj       Conv2d k1x1 3→17 s1 p0 g1                 [1, 17, 112, 112]             68  [HERDADA e alargada: 28 herdados + 40 novos]
+0.0.conv ·cat                     torch.cat 19+17+17+17                     [1, 70, 112, 112]              0  concat dos 4 ramos inception
+0.0.norm                          Identity                                  [1, 70, 112, 112]              0  não muda shape: Identity (nada)  [HERDADA]
+0.0.activation                    SELU                                      [1, 70, 112, 112]              0  não muda shape: SELU  [HERDADA]
+0.0.dropout                       Identity                                  [1, 70, 112, 112]              0  não muda shape: Identity (nada)  [HERDADA]
+0.0.pool                          MaxPool2d k3 s2 p1                        [1, 70, 56, 56]                0  [HERDADA]
+--- bloco 0.1 (DenseOutSpifilOpsBlock), entrada [1, 70, 56, 56]
+0.1.conv.branches.b1              Conv2d k1x1 70→19 s1 p0 g1                [1, 19, 56, 56]            1,349  [HERDADA e alargada: 203 herdados + 1,146 novos]
+0.1.conv.branches.b3              Conv2d k3x3 70→17 s1 p1 g1                [1, 17, 56, 56]           10,727  [HERDADA e alargada: 1,771 herdados + 8,956 novos]
+0.1.conv.branches.b5              Conv2d k5x5 70→17 s1 p2 g1                [1, 17, 56, 56]           29,767  [HERDADA e alargada: 4,907 herdados + 24,860 novos]
+0.1.conv.branches.pool.pool       MaxPool2d k3 s1 p1                        [1, 70, 56, 56]                0  não muda shape: MaxPool2d  [HERDADA]
+0.1.conv.branches.pool.proj       Conv2d k1x1 70→17 s1 p0 g1                [1, 17, 56, 56]            1,207  [HERDADA e alargada: 203 herdados + 1,004 novos]
+0.1.conv ·cat                     torch.cat 19+17+17+17                     [1, 70, 56, 56]                0  concat dos 4 ramos inception
+0.1.norm.0                        BatchNorm2d 70                            [1, 70, 56, 56]              140  não muda shape: BatchNorm2d  [HERDADA e alargada: 56 herdados + 84 novos]
+0.1.norm.1                        ZCAWhitening 70 (ajustado=True)           [1, 70, 56, 56]                0  não muda shape: ZCAWhitening  [HERDADA e alargada; sem params]
+0.1.activation                    SELU                                      [1, 70, 56, 56]                0  não muda shape: SELU  [HERDADA]
+0.1.dropout                       Identity                                  [1, 70, 56, 56]                0  não muda shape: Identity (nada)  [HERDADA]
+0.1.pool                          AvgPool2d k3 s2 p1                        [1, 70, 28, 28]                0  [HERDADA]
+0.1 ·dense_pool                   adaptive_avg_pool2d 56→28                 [1, 70, 28, 28]                0  atalho denso (dense_concat): reduz a ENTRADA do bloco [NOVO]
+0.1 ·dense_cat                    torch.cat 70+70                           [1, 140, 28, 28]               0  dense_concat: [saída do bloco, entrada reduzida] [NOVO]
+--- bloco 0.2 (SpifilOpsBlock), entrada [1, 140, 28, 28]
+0.2.conv.branches.b1              Conv2d k1x1 140→35 s1 p0 g1               [1, 35, 28, 28]            4,935  [HERDADA e alargada: 406 herdados + 4,529 novos]
+0.2.conv.branches.b3              Conv2d k3x3 140→35 s1 p1 g1               [1, 35, 28, 28]           44,135  [HERDADA e alargada: 3,542 herdados + 40,593 novos]
+0.2.conv.branches.b5              Conv2d k5x5 140→35 s1 p2 g1               [1, 35, 28, 28]          122,535  [HERDADA e alargada: 9,814 herdados + 112,721 novos]
+0.2.conv.branches.pool.pool       MaxPool2d k3 s1 p1                        [1, 140, 28, 28]               0  não muda shape: MaxPool2d  [HERDADA]
+0.2.conv.branches.pool.proj       Conv2d k1x1 140→35 s1 p0 g1               [1, 35, 28, 28]            4,935  [HERDADA e alargada: 406 herdados + 4,529 novos]
+0.2.conv ·cat                     torch.cat 35+35+35+35                     [1, 140, 28, 28]               0  concat dos 4 ramos inception
+0.2.norm.0                        BatchNorm2d 140                           [1, 140, 28, 28]             280  não muda shape: BatchNorm2d  [HERDADA e alargada: 112 herdados + 168 novos]
+0.2.norm.1                        ZCAWhitening 140 (ajustado=True)          [1, 140, 28, 28]               0  não muda shape: ZCAWhitening  [HERDADA e alargada; sem params]
+0.2.activation                    SiLU                                      [1, 140, 28, 28]               0  não muda shape: SiLU  [HERDADA]
+0.2.dropout                       Identity                                  [1, 140, 28, 28]               0  não muda shape: Identity (nada)  [HERDADA]
+0.2.skip                          Conv2d k1x1 140→140 s1 p0 g1              [1, 140, 28, 28]          19,740  não muda shape: projeção do residual (skip)  [HERDADA e alargada: 1,624 herdados + 18,116 novos]
+0.2 ·soma                         y + skip(x)                               [1, 140, 28, 28]               0  não muda shape: soma residual
+0.2.pool                          Identity                                  [1, 140, 28, 28]               0  não muda shape: Identity (nada)  [HERDADA]
+--- cabeça (GemHead), entrada [1, 140, 28, 28]
+1.0                               BatchNorm2d 140                           [1, 140, 28, 28]             280  não muda shape: BatchNorm2d  [NOVA]  ★ [ArcFace/AdaFace] BN antes da cabeça, mesma posição do oficial
+1.1                               Conv2d k3x3 140→140 s2 p1 g140            [1, 140, 14, 14]           1,400  [NOVA]  ★ [NOSSO] conv separável, não existe no oficial
+1.2                               Conv2d k1x1 140→256 s1 p0 g1              [1, 256, 14, 14]          36,096  [NOVA]  ★ [NOSSO] conv separável, não existe no oficial
+1.3                               Conv2d k3x3 256→256 s2 p1 g256            [1, 256, 7, 7]             2,560  [NOVA]  ★ [NOSSO] conv separável, não existe no oficial
+1.4                               Conv2d k1x1 256→512 s1 p0 g1              [1, 512, 7, 7]           131,584  [NOVA]  ★ [NOSSO] conv separável, não existe no oficial
+1.5                               Conv2d k3x3 512→512 s2 p1 g512            [1, 512, 4, 4]             5,120  [NOVA]  ★ [NOSSO] conv separável, não existe no oficial
+1.6                               Conv2d k1x1 512→1024 s1 p0 g1             [1, 1024, 4, 4]          525,312  [NOVA]  ★ [NOSSO] conv separável, não existe no oficial
+1.7                               GeM (p aprendível = 1.623)                [1, 1024, 1, 1]                1  [NOVA]  ★ [NOSSO] GeM não existe no ArcFace/AdaFace oficial
+1.8                               Flatten                                   [1, 1024]                      0  [NOVA]  ★ [NOSSO, ≠ oficial] Flatten depois do GeM (oficial: Flatten do mapa todo)
+1.9                               Linear 1024→512                           [1, 512]                 524,800  [NOVA]  ★ [ArcFace/AdaFace] FC final → embedding 512 (oficial: entra o mapa achatado; aqui 1024)
+1.10                              BatchNorm1d 512                           [1, 512]                   1,024  não muda shape: BatchNorm1d  [NOVA]  ★ [ArcFace/AdaFace] BN1d depois da FC (no ArcFace oficial o peso é fixo em 1; aqui aprende)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Total params: 1,469,839
+Encoder: 241,662
+Cabeça (GemHead): 1,228,177
+Conferência com os logs: backbone 241,662 + embedding_head 1,228,177 -> BATE
+Buffers (fora dos params): 26,440 no total; ZCA: 0.1.norm.1.mu 70; 0.1.norm.1.W 4,900; 0.2.norm.1.mu 140; 0.2.norm.1.W 19,600
+Entrada: 1×3×112×112 (Lab normalizado)
+Embedding: [1, 512]
+best.pt que carregam strict nesta estrutura: fr_ham10000_adaface_gem_casia (ép. 23), fr_ham10000_adaface_gem_ms1mv3 (ép. 1), fr_ham10000_adafacessl_gem_casia (ép. 5), fr_ham10000_adafacessl_gem_webface4m (ép. 7), fr_ham10000_arcface_gem_casia (ép. 20), fr_ham10000_arcface_gem_ms1mv3 (ép. 8), fr_ham10000_arcfacessl_gem_casia (ép. 12), fr_ham10000_arcfacessl_gem_webface4m (ép. 6)
+######## ★ CUSTOMIZAÇÃO ArcFace/AdaFace (o que muda por causa delas) ########
+NA REDE (linhas ★ acima): encoder do GA = NENHUMA camada de ArcFace/AdaFace.
+  Vem da ideia ArcFace/AdaFace: BN2d (1.0), FC→512 (1.9) e BN1d (1.10). São NOSSO desenho: 3 convs separáveis (1.1–1.6) e GeM (1.7).
+  Diferenças do oficial: sem Dropout (YAML AdaFace tem dropout 0.4, mas a GemHead NÃO o usa) e BN1d com peso que aprende.
+  A rede é IGUAL para ArcFace e AdaFace: a diferença está só na loss.
+NA LOSS (0 parâmetros; só no treino; NÃO é camada): ga_search/modehb/ssl_trainers.py::_margin_ssl_ce
+  - sem rótulo: o "certo" de cada foto é a OUTRA vista dela (SimCLR, vale nos dois sentidos); os "errados" = outras fotos do lote (128).
+  - ArcFace-SSL: s=16, m=0.2 (oficial: s=64, m=0.5; com esses valores colapsou). Máscara de falso negativo: cos>0.9, até 2% do lote.
+  - AdaFace-SSL: s=64, m=0.4, h=0.333, t_alpha=0.01 (os oficiais); a margem muda com a norma do embedding 512 (média/desvio guardados aos poucos). Máscara até 10%.
+  - Sem o classificador por pessoa (pesos W do oficial): params/classifier_train_only = 0.
+NO TREINO: AdamW (cabeça 1e-3, encoder 1e-4), poly, clip de gradiente 5 (o poly e o clip vêm do arcface_torch); lr, AdamW e wd 0 NÃO são do oficial (SGD).
+NA ENTRADA: Lab normalizado (oficial: RGB em [-1,1]); 112×112 igual ao oficial. NO TESTE: soma a foto com o espelho (flip), como o insightface.
+################################################################################
+Encoder: 23,828 elementos herdados (= pai, 23,828) + 217,834 novos = 241,662. Nenhum bloco novo: os 3 blocos do pai foram alargados; a ligação densa do bloco 0.1 é nova.
+

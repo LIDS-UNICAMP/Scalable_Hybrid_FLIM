@@ -41,10 +41,14 @@ INITS = ("flim", "he", "xavier", "random", "trunc_normal")
 DATASETS = ("helminth-eggs", "helminth-larvae", "protozoan-cysts")
 SPLITS = (1, 2, 3)
 PERCENTAGES = (1, 5, 25, 50, 75, 100)
-RUNNERS = ("train", "growth", "eval")
+RUNNERS = ("train", "growth", "eval", "ga")
 SKIP_MODES = ("none", "state", "wandb")
 # de onde o runner `eval` tira os checkpoints que vai avaliar
 EVAL_SOURCES = ("mlp_configs", "distillation", "growth_stages")
+# runner `ga`: as tres entradas de GA e as unicas GPUs de treino do athena
+GA_ENTRIES = ("ga_search.modehb.run_search", "ga_search.hmodehb.run_hsearch",
+              "ga_search.hmodehb.growth_chain")
+GA_GPUS = (2, 3)
 
 # chaves aceitas em runner_args, por runner; qualquer outra e erro
 RUNNER_ARGS: dict[str, tuple[str, ...]] = {
@@ -93,6 +97,9 @@ RUNNER_ARGS: dict[str, tuple[str, ...]] = {
         "source", "artifacts_dir", "run_filter", "family", "stages",
         "require_status_ok", "results_csv", "embed_mode", "eval_set", "svm_train_pct",
     ),
+    # `overrides` vira --set; `gset` vira --gset (so growth_chain); `env` entra no env do filho
+    "ga": ("entry", "config", "arm", "datasets", "seed", "device", "timeout", "gset", "env",
+           "python", "allowed_gpus"),
 }
 
 
@@ -167,6 +174,39 @@ def _check_eval_args(args: dict) -> None:
                 "o glob de configs/generated/mlp so serve ao probe mlp; "
                 "para o SVM use source distillation ou growth_stages"
             )
+
+
+def _check_ga(exp: "Experiment") -> None:
+    """Valida o runner `ga`: entrada, config-base, datasets, device e GPU 2/3."""
+    args, section = exp.runner_args, "runner_args (runner ga)"
+    entry = args.get("entry")
+    if entry not in GA_ENTRIES:
+        raise ValueError(f"{section}.entry: {entry!r} invalido; validos: {list(GA_ENTRIES)}")
+    config = args.get("config")
+    if not isinstance(config, str) or not (REPO_ROOT / config).is_file():
+        raise ValueError(f"{section}.config: {config!r} nao e arquivo do repo")
+    datasets = args.get("datasets")
+    if not isinstance(datasets, list) or not datasets or not all(isinstance(d, str) for d in datasets):
+        raise ValueError(f"{section}.datasets: esperava lista nao vazia de str, veio {datasets!r}")
+    if (entry == GA_ENTRIES[1]) != ("arm" in args):
+        raise ValueError(f"{section}.arm: obrigatorio em run_hsearch e so nele")
+    if "gset" in args and (entry != GA_ENTRIES[2] or not isinstance(args["gset"], dict)):
+        raise ValueError(f"{section}.gset: mapeamento, e so com growth_chain")
+    if not isinstance(args.get("env", {}), dict):
+        raise ValueError(f"{section}.env: esperava mapeamento VAR: valor")
+    if args.get("device", "cuda") not in ("cpu", "cuda"):
+        raise ValueError(f"{section}.device: esperava cpu ou cuda, veio {args['device']!r}")
+    timeout = args.get("timeout")
+    if timeout is not None and (not isinstance(timeout, int) or timeout <= 0):
+        raise ValueError(f"{section}.timeout: esperava int > 0 (segundos) ou null")
+    python = args.get("python")
+    if python is not None and not os.path.isfile(str(python)):
+        raise ValueError(f"{section}.python: {python!r} nao existe")
+    # allowed_gpus (do _base/athena.yaml) so pode estreitar GA_GPUS, nunca alargar
+    allowed = [g for g in args.get("allowed_gpus", GA_GPUS) if g in GA_GPUS]
+    bad = [g for g in exp.resources.gpu_ids if g not in allowed]
+    if bad:
+        raise ValueError(f"resources.gpu_ids: GPU {bad} recusada; o runner ga so usa {allowed}")
 
 
 def _check_gpu_map(name: str, mapping, gpu_ids: list[int], minimum: int) -> None:
@@ -377,7 +417,8 @@ class Experiment:
 
         if not isinstance(self.method, str) or not self.method.strip():
             raise ValueError(f"method: esperava str nao vazia, veio {self.method!r}")
-        if not os.path.isdir(os.path.join(METHODS_DIR, self.method)):
+        # o GA nao tem pasta em methods/: a entrada e runner_args.entry
+        if self.runner != "ga" and not os.path.isdir(os.path.join(METHODS_DIR, self.method)):
             raise ValueError(
                 f"method: {self.method!r} nao e uma pasta em {METHODS_DIR}; "
                 f"metodos existentes: {_existing_methods()}"
@@ -409,6 +450,8 @@ class Experiment:
         )
         if self.runner == "eval":
             _check_eval_args(self.runner_args)
+        if self.runner == "ga":
+            _check_ga(self)
         if self.runner == "growth" and "progressive_nas" in self.runner_args:
             value = self.runner_args["progressive_nas"]
             if not isinstance(value, str) or not value.strip():
@@ -476,11 +519,41 @@ class Experiment:
         )
 
 
-def load(path: str | os.PathLike) -> Experiment:
-    """Le o experiment YAML e devolve o Experiment ja validado."""
+def _merge(base: dict, child: dict) -> dict:
+    """Merge profundo: mapeamento desce, o resto (listas inclusive) o filho troca."""
+    out = dict(base)
+    for key, value in child.items():
+        both = isinstance(out.get(key), dict) and isinstance(value, dict)
+        out[key] = _merge(out[key], value) if both else value
+    return out
+
+
+def read(path: str | os.PathLike, _stack: tuple = ()) -> Any:
+    """YAML cru com `yaml_s: [a.yaml, ...]` resolvido (relativo ao proprio arquivo).
+
+    Os pais entram na ordem da lista e o filho vence; recursivo, ciclo e erro.
+    """
+    path = os.path.realpath(path)
+    if path in _stack:
+        chain = " -> ".join(os.path.relpath(p) for p in (*_stack, path))
+        raise ValueError(f"yaml_s: ciclo {chain}")
     with open(path, encoding="utf-8") as handle:
         data = yaml.safe_load(handle)
+    if not isinstance(data, dict) or "yaml_s" not in data:
+        return data
+    parents = data.pop("yaml_s") or []
+    if isinstance(parents, str):
+        parents = [parents]
+    merged: dict = {}
+    for parent in parents:
+        merged = _merge(merged, read(os.path.join(os.path.dirname(path), parent), (*_stack, path)))
+    return _merge(merged, data)
+
+
+def load(path: str | os.PathLike) -> Experiment:
+    """Le o experiment YAML (com `yaml_s` resolvido) e devolve o Experiment validado."""
     try:
+        data = read(path)
         return Experiment.from_dict(data)
     except ValueError as err:
         raise ValueError(f"{path}: {err}") from None

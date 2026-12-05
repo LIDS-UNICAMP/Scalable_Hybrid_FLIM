@@ -1,0 +1,4 @@
+# MO-DEHB v3 (GA+Hyperband, regua v3) — SMOKE em CPU (15 min).
+#   python -m experiments.ray.launch experiments/ga/modehb_v3_smoke.yaml
+yaml_s: [modehb_v3.yaml, _base/smoke_cpu.yaml]
+name: modehb_v3_smoke

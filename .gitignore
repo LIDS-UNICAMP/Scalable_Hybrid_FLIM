@@ -200,3 +200,9 @@ A_reports/november/testes_todos_athena_*.md
 ga_search/modehb/reports/HYBRID_PROGRESS.md
 ga_search/modehb/reports/watchdog_status.json
 research/spifil_b0b4/readout_x/tabela.md
+
+# diagramas draw.io (usuário 25/11)
+docs/diagrams/
+
+# saida gerada pelo attention_gradcam.py
+research/attention_gradcam/gradcam.png

@@ -1,0 +1,13 @@
+# PNAS-CS v4 (regua do GA v4) — execucao real na GPU 2.
+#   python -m experiments.ray.launch experiments/ga/pnas_cs_v4.yaml
+yaml_s: [_base/athena.yaml, _base/gpu2.yaml]
+name: pnas_cs_v4
+
+runner_args:
+  entry: ga_search.modehb.run_search
+  config: ga_search/config/modehb/pnas_cs_v4.yaml
+  datasets: [remote_sensing]
+  seed: 42
+
+output:
+  work_dir: artifacts/pnas_cs_v4/{dataset}/state/seed42   # = o default do GA (retoma o que ja existe)

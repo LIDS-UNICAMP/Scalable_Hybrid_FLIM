@@ -174,10 +174,10 @@ def _effective_yaml(
     `5` vira int, `[5,50]` vira lista, `true` vira bool e `mlp` continua str.
     Um parser so, sem tabela de conversao propria.
     """
-    if not sets and not gpu_ids:
-        return path
+    data = schema.read(path)  # `yaml_s` resolvido: schema e pre-voo leem o YAML final
     with open(path, encoding="utf-8") as handle:
-        data = yaml.safe_load(handle)
+        if not sets and not gpu_ids and data == yaml.safe_load(handle):
+            return path
     if not isinstance(data, dict):
         raise SystemExit(
             f"{path}: topo do YAML nao e mapeamento; --set/--gpu-ids nao tem onde escrever"
@@ -290,11 +290,11 @@ def _cmds(exp: schema.Experiment, point: dict) -> list[list[str]]:
 
 def _plan(exp: schema.Experiment) -> int:
     """Imprime tudo que seria submetido e sai. Nada de Ray, nada de disco."""
-    if exp.runner == "eval":
-        # O runner eval tem plano proprio (glob de configs), nao grade cartesiana.
-        from experiments.ray.runners import eval as eval_runner
+    if exp.runner in ("eval", "ga"):
+        # eval (glob de configs) e ga (um job por dataset) tem plano proprio, sem grade.
+        import importlib
 
-        eval_runner.run(exp, dry_run=True)
+        importlib.import_module(f"experiments.ray.runners.{exp.runner}").run(exp, dry_run=True)
         return 0
 
     from experiments.ray import grid
@@ -433,10 +433,11 @@ def _queue(exp: schema.Experiment, cells: list, *, fail_fast: bool) -> list[dict
 
 def _execute(exp: schema.Experiment, *, fail_fast: bool) -> int:
     """Roda de verdade. Devolve o codigo de saida do processo."""
-    if exp.runner == "eval":
-        from experiments.ray.runners import eval as eval_runner
+    if exp.runner in ("eval", "ga"):
+        import importlib
 
-        return _exit_code(eval_runner.run(exp, fail_fast=fail_fast))
+        runner = importlib.import_module(f"experiments.ray.runners.{exp.runner}")
+        return _exit_code(runner.run(exp, fail_fast=fail_fast))
 
     from experiments.ray import grid
 
@@ -469,8 +470,9 @@ def main(argv: list[str] | None = None) -> int:
     # O diretorio temporario segura o YAML ja sobreposto ate o pre-voo terminar
     # de le-lo; depois disso so o `Experiment` importa.
     with tempfile.TemporaryDirectory(prefix="ray_launch_") as tmp_dir:
-        yaml_path = _effective_yaml(args.config, args.sets, args.gpu_ids, tmp_dir)
+        yaml_path = args.config
         try:
+            yaml_path = _effective_yaml(args.config, args.sets, args.gpu_ids, tmp_dir)
             exp = schema.load(yaml_path)
         except (OSError, ValueError) as exc:
             # O YAML sobreposto vive no tmp; o usuario tem que ler o nome DELE.
@@ -479,6 +481,9 @@ def main(argv: list[str] | None = None) -> int:
             ) from None
 
         if args.dry_run:
+            if yaml_path != args.config:  # o YAML final, com `yaml_s` e --set aplicados
+                with open(yaml_path, encoding="utf-8") as handle:
+                    print(f"# YAML resolvido de {args.config}\n{handle.read()}")
             _preflight(yaml_path)
             return _plan(exp)
 

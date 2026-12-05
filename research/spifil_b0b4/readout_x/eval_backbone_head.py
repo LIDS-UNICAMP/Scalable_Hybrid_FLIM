@@ -619,7 +619,13 @@ def extract_pct(model, splits, device, args):
             print(f"  [PCT] ADAPTACAO p={p}: amostra estratificada {int(m.sum())}/{len(names)} do treino da busca")
         sub[p] = (m, np.cumsum(m) - 1, f, len(d), src)
     mom, chans, D = {}, None, 4096
-    with torch.no_grad():
+    cache = Path(os.environ.get("READOUT_PCT_CACHE", "/nonexistent"))   # features em disco: extrai 1x, SVMs por p em paralelo
+    if (cache / "done").is_file():
+        meta = json.loads((cache / "done").read_text()); chans = meta["chans"]
+        feats = {s: {h: np.load(cache / f"{s}__{h}.npy", mmap_mode="r") for h in meta["heads"][s]} for s in meta["heads"]}
+        labels = {s: np.load(cache / f"labels__{s}.npy") for s in meta["heads"]}
+    else:
+      with torch.no_grad():
         for x, _y, idx in _loader(splits["train"], args):            # passe 1: momentos por p
             bl = model.blocks(x.to(device).float())
             chans = [b.shape[1] for b in bl]
@@ -652,7 +658,14 @@ def extract_pct(model, splits, device, args):
                 ys.append(torch.as_tensor(y))
             feats[s] = {h: torch.cat(v).numpy() for h, v in acc.items()}
             labels[s] = torch.cat(ys).numpy()
-    del pca, mom
+      del pca, mom
+      if os.environ.get("READOUT_PCT_CACHE"):
+        cache.mkdir(parents=True, exist_ok=True)
+        for s in feats:
+            np.save(cache / f"labels__{s}.npy", labels[s])
+            for h, v in feats[s].items(): np.save(cache / f"{s}__{h}.npy", v)
+        (cache / "done").write_text(json.dumps({"chans": chans, "heads": {s: list(feats[s]) for s in feats}}))
+        if os.environ.get("READOUT_PCT_EXTRACT_ONLY"): return {}, chans
     _free_gpu(model)
     out = {}
     for p, (m, _pos, f, n_desc, src) in sub.items():
@@ -907,6 +920,8 @@ def main(argv=None):
             res, dataset, split_name, labels = fm_pct(ckpt, args)
             want = [f"fm_emb@p{p}" for p in args.train_pcts]
             model, feats, chans, val_is_train = type("M", (), {"meta": {"fm": ckpt.parent.name}})(), None, None, False
+        elif (Path(os.environ.get("READOUT_PCT_CACHE", "/nonexistent")) / "done").is_file():   # features ja no cache: sem init/forward
+            model = type("M", (), {"meta": {"feats_cache": os.environ["READOUT_PCT_CACHE"]}})()
         else:
             model = load_model(it["kind"], ckpt, device, it.get("init"))
         if it["kind"] != "fm":

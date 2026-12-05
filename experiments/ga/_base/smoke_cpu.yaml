@@ -1,0 +1,24 @@
+# Smoke em CPU (15 min): mesmos parametros dos smokes do ga_search/README.md.
+# Herde DEPOIS do <tipo>.yaml: o que esta aqui vence.
+resources:
+  cpus_per_experiment: 12
+
+runner_args:
+  device: cpu                  # CUDA_VISIBLE_DEVICES vazio; gpu_ids herdado nao e usado
+  timeout: 900                 # segundos; coreutils timeout -> status "timeout" (rc 124)
+
+# cada chave vira --set chave=valor no config ja traduzido do GA
+overrides:
+  search.fidelities: [1, 3]
+  search.max_brackets: 1
+  search.initial_size: 1
+  search.pnas_cs.phase0.enabled: false    # so importa nos PNAS-CS; inofensivo nos outros
+  search.stratified.calibration: false
+  data.num_workers: 8
+  train.max_images_per_epoch: 128
+
+output:
+  work_dir: /dados/home/moliveira/artifacts/_smoke_doc_ga/{name}/{dataset}
+
+wandb:
+  enabled: false

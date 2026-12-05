@@ -13,6 +13,7 @@ datasets: [remote_sensing, ham10000, flowers, eggs, larvae, protozoan, aid, coco
 split: 1
 val_max_samples: null           # validacao INTEIRA (a fitness v2 recusa subamostrar a validacao)
 search_split_key: validation    # teste NUNCA na busca (o monitor_report mede o teste fora do controller)
+superpixels: disf            # SPiFiL: DISF (era SLIC por default; usuário 25/11). Centro: Medoids fixo em flim/spifil.py build_layer0
 image_size: 224
 spifil_ops: true
 spifil_images_choices: [1, 2, 4, 8, 16, 32]

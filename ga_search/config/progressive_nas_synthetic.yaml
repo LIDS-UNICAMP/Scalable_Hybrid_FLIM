@@ -18,7 +18,7 @@ auxiliary_init: he
 ssim_weight: 0.0
 spifil_in_image: true
 spifil_in_feature: false
-superpixels: slic
+superpixels: disf
 n_superpixels: 100
 budget_check: true
 imagenet_norm: false

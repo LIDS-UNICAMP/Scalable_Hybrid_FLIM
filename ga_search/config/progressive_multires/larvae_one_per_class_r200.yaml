@@ -21,7 +21,7 @@ ssim_weight: 0.0
 complementary_svm: true
 spifil_in_image: true
 spifil_in_feature: false
-superpixels: slic
+superpixels: disf
 n_superpixels: 450
 budget_check: true
 imagenet_norm: false

@@ -1,0 +1,128 @@
+QUADRO ANTES → DEPOIS (AID)
+                     ANTES (rede do GA)                      DEPOIS (rede de rosto)
+Encoder              112.464 params                          112.464 params  (IGUAL: mesmas camadas)
+Pesos do encoder     treinados na base AID                   refeitos do zero com SPiFiL nos rostos, depois SSL
+Cabeça               Conv2d 1x1 120→384 + pooling moments    BN2d + 3 convs separáveis + GeM + FC 1024→512 + BN1d  ★
+Params da cabeça     46.464                                  1.222.817
+Saída                1536                                    512
+Total                158.928                                 1.335.281
+Entrada              224×224                                 112×112 (por isso os mapas têm metade do lado)
+
+======================================================================================================================================================
+ANTES — AID — rede do GA c00065-f15 original (encoder + cabeça do GA)
+======================================================================================================================================================
+Layer (nome)                      Tipo (kernel in→out s=stride g=groups)    Saída                    Param #  Operação
+------------------------------------------------------------------------------------------------------------------------------------------------------
+--- bloco encoder.0 (SpifilOpsBlock), entrada [1, 3, 224, 224]
+encoder.0.conv                    Conv2d k7x7 3→5 s1 p3 g1                  [1, 5, 224, 224]             740
+encoder.0.norm.0                  BatchNorm2d 5                             [1, 5, 224, 224]              10  não muda shape: BatchNorm2d
+encoder.0.norm.1                  ZCAWhitening 5 (ajustado=True)            [1, 5, 224, 224]               0  não muda shape: ZCAWhitening
+encoder.0.activation              SELU                                      [1, 5, 224, 224]               0  não muda shape: SELU
+encoder.0.dropout                 Identity                                  [1, 5, 224, 224]               0  não muda shape: Identity (nada)
+encoder.0.pool                    AvgPool2d k3 s2 p1                        [1, 5, 112, 112]               0
+--- bloco encoder.1 (SpifilOpsBlock), entrada [1, 5, 112, 112]
+encoder.1.conv.branches.b1        Conv2d k1x1 5→27 s1 p0 g1                 [1, 27, 112, 112]            162
+encoder.1.conv.branches.b3        Conv2d k3x3 5→24 s1 p1 g1                 [1, 24, 112, 112]          1,104
+encoder.1.conv.branches.b5        Conv2d k5x5 5→24 s1 p2 g1                 [1, 24, 112, 112]          3,024
+encoder.1.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 5, 112, 112]               0  não muda shape: MaxPool2d
+encoder.1.conv.branches.pool.proj Conv2d k1x1 5→24 s1 p0 g1                 [1, 24, 112, 112]            144
+encoder.1.conv ·cat               torch.cat 27+24+24+24                     [1, 99, 112, 112]              0  concat dos 4 ramos inception
+encoder.1.norm                    ZCAWhitening 99 (ajustado=True)           [1, 99, 112, 112]              0  não muda shape: ZCAWhitening
+encoder.1.activation              SELU                                      [1, 99, 112, 112]              0  não muda shape: SELU
+encoder.1.dropout                 Identity                                  [1, 99, 112, 112]              0  não muda shape: Identity (nada)
+encoder.1.pool                    MaxPool2d k3 s2 p1                        [1, 99, 56, 56]                0
+--- bloco encoder.2 (SpifilOpsBlock), entrada [1, 99, 56, 56]
+encoder.2.conv.branches.b1        Conv2d k1x1 99→30 s1 p0 g1                [1, 30, 56, 56]            3,000
+encoder.2.conv.branches.b3        Conv2d k3x3 99→30 s1 p1 g1                [1, 30, 56, 56]           26,760
+encoder.2.conv.branches.b5        Conv2d k5x5 99→30 s1 p2 g1                [1, 30, 56, 56]           74,280
+encoder.2.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 99, 56, 56]                0  não muda shape: MaxPool2d
+encoder.2.conv.branches.pool.proj Conv2d k1x1 99→30 s1 p0 g1                [1, 30, 56, 56]            3,000
+encoder.2.conv ·cat               torch.cat 30+30+30+30                     [1, 120, 56, 56]               0  concat dos 4 ramos inception
+encoder.2.norm                    BatchNorm2d 120                           [1, 120, 56, 56]             240  não muda shape: BatchNorm2d
+encoder.2.activation              SELU                                      [1, 120, 56, 56]               0  não muda shape: SELU
+encoder.2.dropout                 Identity                                  [1, 120, 56, 56]               0  não muda shape: Identity (nada)
+encoder.2.pool                    AvgPool2d k3 s2 p1                        [1, 120, 28, 28]               0
+--- cabeça (EmbeddingHead), entrada [1, 120, 28, 28]
+head.proj.0                       Conv2d k1x1 120→384 s1 p0 g1              [1, 384, 28, 28]          46,464
+head ·pool                        pooling moments (função)                  [1, 1536]                      0  mapa → vetor (embedding do GA)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Total params: 158,928
+Encoder: 112,464
+Cabeça do GA (EmbeddingHead): 46,464
+Checkpoint do GA: modehb_hybrid/aid/state/seed42/candidates/c00065/f15/encoder.pt
+Carga strict=True dos pesos do checkpoint: encoder OK, cabeça OK
+Conferência: montado 158,928 | checkpoint 158,928 | receita 158,928 -> BATE
+Buffers (fora dos params): 10,184 no total; ZCA: encoder.0.norm.1.mu 5; encoder.0.norm.1.W 25; encoder.1.norm.mu 99; encoder.1.norm.W 9,801
+Entrada: 1×3×224×224
+Embedding: [1, 1536]
+
+======================================================================================================================================================
+DEPOIS — AID — COMO TREINA HOJE nos rostos: encoder c00065-f15 + GemHead 512
+pesos: artifacts/face_models/fr_aid_adafacessl_gem_webface4m/fr_aid_adafacessl_gem_webface4m_lfw_split1_pct100/best.pt (época 2), load_state_dict strict=True OK
+======================================================================================================================================================
+Layer (nome)                      Tipo (kernel in→out s=stride g=groups)    Saída                    Param #  Operação
+------------------------------------------------------------------------------------------------------------------------------------------------------
+--- bloco 0.0 (SpifilOpsBlock), entrada [1, 3, 112, 112]
+0.0.conv                          Conv2d k7x7 3→5 s1 p3 g1                  [1, 5, 112, 112]             740
+0.0.norm.0                        BatchNorm2d 5                             [1, 5, 112, 112]              10  não muda shape: BatchNorm2d
+0.0.norm.1                        ZCAWhitening 5 (ajustado=True)            [1, 5, 112, 112]               0  não muda shape: ZCAWhitening
+0.0.activation                    SELU                                      [1, 5, 112, 112]               0  não muda shape: SELU
+0.0.dropout                       Identity                                  [1, 5, 112, 112]               0  não muda shape: Identity (nada)
+0.0.pool                          AvgPool2d k3 s2 p1                        [1, 5, 56, 56]                 0
+--- bloco 0.1 (SpifilOpsBlock), entrada [1, 5, 56, 56]
+0.1.conv.branches.b1              Conv2d k1x1 5→27 s1 p0 g1                 [1, 27, 56, 56]              162
+0.1.conv.branches.b3              Conv2d k3x3 5→24 s1 p1 g1                 [1, 24, 56, 56]            1,104
+0.1.conv.branches.b5              Conv2d k5x5 5→24 s1 p2 g1                 [1, 24, 56, 56]            3,024
+0.1.conv.branches.pool.pool       MaxPool2d k3 s1 p1                        [1, 5, 56, 56]                 0  não muda shape: MaxPool2d
+0.1.conv.branches.pool.proj       Conv2d k1x1 5→24 s1 p0 g1                 [1, 24, 56, 56]              144
+0.1.conv ·cat                     torch.cat 27+24+24+24                     [1, 99, 56, 56]                0  concat dos 4 ramos inception
+0.1.norm                          ZCAWhitening 99 (ajustado=True)           [1, 99, 56, 56]                0  não muda shape: ZCAWhitening
+0.1.activation                    SELU                                      [1, 99, 56, 56]                0  não muda shape: SELU
+0.1.dropout                       Identity                                  [1, 99, 56, 56]                0  não muda shape: Identity (nada)
+0.1.pool                          MaxPool2d k3 s2 p1                        [1, 99, 28, 28]                0
+--- bloco 0.2 (SpifilOpsBlock), entrada [1, 99, 28, 28]
+0.2.conv.branches.b1              Conv2d k1x1 99→30 s1 p0 g1                [1, 30, 28, 28]            3,000
+0.2.conv.branches.b3              Conv2d k3x3 99→30 s1 p1 g1                [1, 30, 28, 28]           26,760
+0.2.conv.branches.b5              Conv2d k5x5 99→30 s1 p2 g1                [1, 30, 28, 28]           74,280
+0.2.conv.branches.pool.pool       MaxPool2d k3 s1 p1                        [1, 99, 28, 28]                0  não muda shape: MaxPool2d
+0.2.conv.branches.pool.proj       Conv2d k1x1 99→30 s1 p0 g1                [1, 30, 28, 28]            3,000
+0.2.conv ·cat                     torch.cat 30+30+30+30                     [1, 120, 28, 28]               0  concat dos 4 ramos inception
+0.2.norm                          BatchNorm2d 120                           [1, 120, 28, 28]             240  não muda shape: BatchNorm2d
+0.2.activation                    SELU                                      [1, 120, 28, 28]               0  não muda shape: SELU
+0.2.dropout                       Identity                                  [1, 120, 28, 28]               0  não muda shape: Identity (nada)
+0.2.pool                          AvgPool2d k3 s2 p1                        [1, 120, 14, 14]               0
+--- cabeça (GemHead), entrada [1, 120, 14, 14]
+1.0                               BatchNorm2d 120                           [1, 120, 14, 14]             240  não muda shape: BatchNorm2d  ★ [ArcFace/AdaFace] BN antes da cabeça, mesma posição do oficial
+1.1                               Conv2d k3x3 120→120 s2 p1 g120            [1, 120, 7, 7]             1,200  ★ [NOSSO] conv separável, não existe no oficial
+1.2                               Conv2d k1x1 120→256 s1 p0 g1              [1, 256, 7, 7]            30,976  ★ [NOSSO] conv separável, não existe no oficial
+1.3                               Conv2d k3x3 256→256 s2 p1 g256            [1, 256, 4, 4]             2,560  ★ [NOSSO] conv separável, não existe no oficial
+1.4                               Conv2d k1x1 256→512 s1 p0 g1              [1, 512, 4, 4]           131,584  ★ [NOSSO] conv separável, não existe no oficial
+1.5                               Conv2d k3x3 512→512 s2 p1 g512            [1, 512, 2, 2]             5,120  ★ [NOSSO] conv separável, não existe no oficial
+1.6                               Conv2d k1x1 512→1024 s1 p0 g1             [1, 1024, 2, 2]          525,312  ★ [NOSSO] conv separável, não existe no oficial
+1.7                               GeM (p aprendível = 2.173)                [1, 1024, 1, 1]                1  ★ [NOSSO] GeM não existe no ArcFace/AdaFace oficial
+1.8                               Flatten                                   [1, 1024]                      0  ★ [NOSSO, ≠ oficial] Flatten depois do GeM (oficial: Flatten do mapa todo)
+1.9                               Linear 1024→512                           [1, 512]                 524,800  ★ [ArcFace/AdaFace] FC final → embedding 512 (oficial: entra o mapa achatado; aqui 1024)
+1.10                              BatchNorm1d 512                           [1, 512]                   1,024  não muda shape: BatchNorm1d  ★ [ArcFace/AdaFace] BN1d depois da FC (no ArcFace oficial o peso é fixo em 1; aqui aprende)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Total params: 1,335,281
+Encoder: 112,464
+Cabeça (GemHead): 1,222,817
+Conferência com os logs: backbone 112,464 + embedding_head 1,222,817 -> BATE
+Buffers (fora dos params): 11,450 no total; ZCA: 0.0.norm.1.mu 5; 0.0.norm.1.W 25; 0.1.norm.mu 99; 0.1.norm.W 9,801
+Entrada: 1×3×112×112 (Lab normalizado)
+Embedding: [1, 512]
+best.pt que carregam strict nesta estrutura: fr_aid_adaface_gem_casia (ép. 24), fr_aid_adafacessl_gem_casia (ép. 13), fr_aid_adafacessl_gem_webface4m (ép. 2), fr_aid_arcface_gem_casia (ép. 19), fr_aid_arcface_gem_webface4m (ép. 1), fr_aid_arcfacessl_gem_casia (ép. 10), fr_aid_arcfacessl_gem_webface4m (ép. 16)
+######## ★ CUSTOMIZAÇÃO ArcFace/AdaFace (o que muda por causa delas) ########
+NA REDE (linhas ★ acima): encoder do GA = NENHUMA camada de ArcFace/AdaFace.
+  Vem da ideia ArcFace/AdaFace: BN2d (1.0), FC→512 (1.9) e BN1d (1.10). São NOSSO desenho: 3 convs separáveis (1.1–1.6) e GeM (1.7).
+  Diferenças do oficial: sem Dropout (YAML AdaFace tem dropout 0.4, mas a GemHead NÃO o usa) e BN1d com peso que aprende.
+  A rede é IGUAL para ArcFace e AdaFace: a diferença está só na loss.
+NA LOSS (0 parâmetros; só no treino; NÃO é camada): ga_search/modehb/ssl_trainers.py::_margin_ssl_ce
+  - sem rótulo: o "certo" de cada foto é a OUTRA vista dela (SimCLR, vale nos dois sentidos); os "errados" = outras fotos do lote (128).
+  - ArcFace-SSL: s=16, m=0.2 (oficial: s=64, m=0.5; com esses valores colapsou). Máscara de falso negativo: cos>0.9, até 2% do lote.
+  - AdaFace-SSL: s=64, m=0.4, h=0.333, t_alpha=0.01 (os oficiais); a margem muda com a norma do embedding 512 (média/desvio guardados aos poucos). Máscara até 10%.
+  - Sem o classificador por pessoa (pesos W do oficial): params/classifier_train_only = 0.
+NO TREINO: AdamW (cabeça 1e-3, encoder 1e-4), poly, clip de gradiente 5 (o poly e o clip vêm do arcface_torch); lr, AdamW e wd 0 NÃO são do oficial (SGD).
+NA ENTRADA: Lab normalizado (oficial: RGB em [-1,1]); 112×112 igual ao oficial. NO TESTE: soma a foto com o espelho (flip), como o insightface.
+################################################################################
+

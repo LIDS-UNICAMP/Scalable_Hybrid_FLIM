@@ -1,0 +1,4 @@
+# GA v4 (faixas B0-B4 ate 5,5M, so2_4096 sem scaler) — SMOKE em CPU (15 min).
+#   python -m experiments.ray.launch experiments/ga/ga_v4_smoke.yaml
+yaml_s: [ga_v4.yaml, _base/smoke_cpu.yaml]
+name: ga_v4_smoke

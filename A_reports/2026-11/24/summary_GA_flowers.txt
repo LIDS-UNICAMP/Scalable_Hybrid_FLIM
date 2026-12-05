@@ -1,0 +1,48 @@
+======================================================================================================================================================
+FLOWERS — rede do GA c00062-f15 (encoder + cabeça do GA; sem cabeça de rosto; não roda hoje)
+======================================================================================================================================================
+Layer (nome)                      Tipo (kernel in→out s=stride g=groups)    Saída                    Param #  Operação
+------------------------------------------------------------------------------------------------------------------------------------------------------
+--- bloco encoder.0 (SpifilOpsBlock), entrada [1, 3, 224, 224]
+encoder.0.conv.branches.b1        Conv2d k1x1 3→15 s1 p0 g1                 [1, 15, 224, 224]             60
+encoder.0.conv.branches.b3        Conv2d k3x3 3→15 s1 p1 g1                 [1, 15, 224, 224]            420
+encoder.0.conv.branches.b5        Conv2d k5x5 3→15 s1 p2 g1                 [1, 15, 224, 224]          1,140
+encoder.0.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 3, 224, 224]               0  não muda shape: MaxPool2d
+encoder.0.conv.branches.pool.proj Conv2d k1x1 3→15 s1 p0 g1                 [1, 15, 224, 224]             60
+encoder.0.conv ·cat               torch.cat 15+15+15+15                     [1, 60, 224, 224]              0  concat dos 4 ramos inception
+encoder.0.norm                    ZCAWhitening 60 (ajustado=True)           [1, 60, 224, 224]              0  não muda shape: ZCAWhitening
+encoder.0.activation              SELU                                      [1, 60, 224, 224]              0  não muda shape: SELU
+encoder.0.dropout                 Identity                                  [1, 60, 224, 224]              0  não muda shape: Identity (nada)
+encoder.0.pool                    MaxPool2d k3 s2 p1                        [1, 60, 112, 112]              0
+--- bloco encoder.1 (SpifilOpsBlock), entrada [1, 60, 112, 112]
+encoder.1.conv                    Conv2d k5x5 60→60 s1 p2 g1                [1, 60, 112, 112]         90,060  não muda shape: Conv2d
+encoder.1.norm                    BatchNorm2d 60                            [1, 60, 112, 112]            120  não muda shape: BatchNorm2d
+encoder.1.activation              ReLU                                      [1, 60, 112, 112]              0  não muda shape: ReLU
+encoder.1.dropout                 Identity                                  [1, 60, 112, 112]              0  não muda shape: Identity (nada)
+encoder.1.skip                    Identity                                  [1, 60, 112, 112]              0  não muda shape: Identity (atalho do residual)
+encoder.1 ·soma                   y + skip(x)                               [1, 60, 112, 112]              0  não muda shape: soma residual
+encoder.1.pool                    MaxPool2d k3 s2 p1                        [1, 60, 56, 56]                0
+--- bloco encoder.2 (SpifilOpsBlock), entrada [1, 60, 56, 56]
+encoder.2.conv.depthwise          Conv2d k3x3 60→60 s1 p1 g60               [1, 60, 56, 56]              600  não muda shape: Conv2d
+encoder.2.conv.pointwise          Conv2d k1x1 60→60 s1 p0 g1                [1, 60, 56, 56]            3,660  não muda shape: Conv2d
+encoder.2.norm                    DecorrelatedBatchNorm                     [1, 60, 56, 56]              120  não muda shape: DecorrelatedBatchNorm
+encoder.2.activation              SiLU                                      [1, 60, 56, 56]                0  não muda shape: SiLU
+encoder.2.dropout                 Identity                                  [1, 60, 56, 56]                0  não muda shape: Identity (nada)
+encoder.2.skip                    Identity                                  [1, 60, 56, 56]                0  não muda shape: Identity (atalho do residual)
+encoder.2 ·soma                   y + skip(x)                               [1, 60, 56, 56]                0  não muda shape: soma residual
+encoder.2.pool                    MaxPool2d k3 s2 p1                        [1, 60, 28, 28]                0
+--- cabeça (EmbeddingHead), entrada [1, 60, 28, 28]
+head.proj.0                       Conv2d k1x1 60→640 s1 p0 g1               [1, 640, 28, 28]          39,040
+head ·pool                        pooling moments (função)                  [1, 2560]                      0  mapa → vetor (embedding do GA)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Total params: 135,280
+Encoder: 96,240
+Cabeça do GA (EmbeddingHead): 39,040
+Checkpoint do GA: modehb_spifil/flowers/state/seed42/candidates/c00062/f15/encoder.pt
+Carga strict=True dos pesos do checkpoint: encoder OK, cabeça OK
+Conferência: montado 135,280 | checkpoint 135,280 | receita 135,280 -> BATE
+Buffers (fora dos params): 4,754 no total; ZCA: encoder.0.norm.mu 60; encoder.0.norm.W 3,600
+Entrada: 1×3×224×224
+Embedding: [1, 2560]
+
+★ CUSTOMIZAÇÃO ArcFace/AdaFace: NENHUMA nesta rede (é a rede do GA pura; não roda nos rostos hoje).

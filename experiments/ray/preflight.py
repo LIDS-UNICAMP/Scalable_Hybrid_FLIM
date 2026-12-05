@@ -811,6 +811,15 @@ def preflight(exp_path: str, root: str = ".") -> list[dict]:
         raise SystemExit(1)
     exp = data
 
+    if exp.get("runner") == "ga":
+        # GA nao tem grade, methods/ nem config de modelo; o resto ja passou no schema
+        errors = check_01_required(exp) + check_05_resources_output(exp) + check_08_runner_args(exp)
+        skipped = {n: [2] for n in (3, 4, 6, 7, 9, *_BLOCKED)}
+        print(_render(exp_path, exp, [], errors, skipped))
+        if errors:
+            raise SystemExit(1)
+        return []
+
     errors: list[dict] = []
     errors += check_01_required(exp)
     errors += check_02_runner(exp)

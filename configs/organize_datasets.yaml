@@ -162,3 +162,11 @@ datasets:
     modality: fundus
     num_classes: 5
     format: png
+
+  - name: lfw
+    enabled: false  # usuário 24/11: LFW fica no layout original, sem splits
+    root: /dados/home/moliveira/datasets/lfw_funneled
+    min_images: 3          # 1 train / 1 val / 1 test no minimo; quem tem 1-2 fotos fica em lfw_funneled
+    modality: face
+    num_classes: 901
+    format: jpg

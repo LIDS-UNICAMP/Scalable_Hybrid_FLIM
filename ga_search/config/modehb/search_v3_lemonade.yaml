@@ -12,6 +12,7 @@ datasets: [larvae, remote_sensing, flowers, ham10000, aid, eggs, coconut_trees, 
 split: 1
 val_max_samples: null           # validação INTEIRA (null). O default antigo 512 cortava a val ordenada por classe (coconut só via a classe 1)
 search_split_key: validation   # NUNCA train/test na busca; rótulos não são lidos
+superpixels: disf            # SPiFiL: DISF (era SLIC por default; usuário 25/11). Centro: Medoids fixo em flim/spifil.py build_layer0
 image_size: 224
 # SPiFiL estendido (ga_search/modehb/spifil_ops.py): true = SPiFiL também para kernel 1/7, pointwise,
 # depthwise, dwsep, gelu/selu/prelu/leaky_relu, avgpool, norms e residual (aproximações marcadas em

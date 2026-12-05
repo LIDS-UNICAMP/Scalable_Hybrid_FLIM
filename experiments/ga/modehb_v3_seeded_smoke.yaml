@@ -1,0 +1,4 @@
+# MO-DEHB v3 com sementes externas (SPiFiL pequeno) — SMOKE em CPU (15 min).
+#   python -m experiments.ray.launch experiments/ga/modehb_v3_seeded_smoke.yaml
+yaml_s: [modehb_v3_seeded.yaml, _base/smoke_cpu.yaml]
+name: modehb_v3_seeded_smoke

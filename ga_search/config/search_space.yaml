@@ -49,14 +49,14 @@ genes:
                 when: {layer_mode: [comum, crescimento], pool_type: {not: none}}}
 
   # --- superpixels e sementes
-  superpixels: {type: choice, values: [slic, disf], default: slic}
+  superpixels: {type: choice, values: [slic, disf], default: disf}
   compactness: {type: real, low: 1, high: 40, default: 10.0, when: {superpixels: slic}}
   sigma: {type: real, low: 0, high: 2, default: 0.0, when: {superpixels: slic}}
   adjacency_radius: {type: real, low: 1, high: 3, default: 1.0, when: {superpixels: disf}}
   n_init_seeds: {type: choice, values: [auto, 500, 1000, 2000], default: auto,
                  map: {auto: null}, when: {superpixels: disf}}
   n_superpixels: {type: integer, low: 25, high: 200, default: 100}
-  seed_extractor: {type: choice, values: [medoid, centroid, geodesic], default: medoid}
+  seed_extractor: {type: choice, values: [medoid, centroid, geodesic], default: geodesic}
   metric: {type: choice, values: [mahalanobis, euclidean], default: mahalanobis}
   scorer: {type: choice, values: [fisher, distance_sum], default: fisher}
   selector: {type: choice, values: [diversity, topn], default: diversity}

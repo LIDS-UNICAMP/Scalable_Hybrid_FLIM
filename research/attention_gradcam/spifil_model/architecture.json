@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "in_channels": 3,
+  "color": {
+    "class": "spifil.color.LabNorm",
+    "out_channels": 3
+  },
+  "stdev_factor": 0.01,
+  "layers": [
+    {
+      "layer": 1,
+      "kernel_size": 5,
+      "dilation": 1,
+      "out_channels": 16,
+      "target_out_channels": 16,
+      "pool_type": "max",
+      "pool_size": 3,
+      "pool_stride": 2,
+      "relu": true
+    },
+    {
+      "layer": 2,
+      "kernel_size": 5,
+      "dilation": 1,
+      "out_channels": 32,
+      "target_out_channels": 32,
+      "pool_type": "max",
+      "pool_size": 3,
+      "pool_stride": 2,
+      "relu": true
+    },
+    {
+      "layer": 3,
+      "kernel_size": 5,
+      "dilation": 1,
+      "out_channels": 48,
+      "target_out_channels": 48,
+      "pool_type": "max",
+      "pool_size": 3,
+      "pool_stride": 2,
+      "relu": true
+    }
+  ]
+}

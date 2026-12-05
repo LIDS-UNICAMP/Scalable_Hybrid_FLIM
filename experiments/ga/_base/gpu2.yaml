@@ -1,0 +1,7 @@
+# Execucao real: CUDA na GPU 2 do athena, sem timeout.
+resources:
+  gpu_ids: [2]
+
+runner_args:
+  device: cuda
+  timeout: null

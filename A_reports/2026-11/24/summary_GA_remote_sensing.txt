@@ -1,0 +1,61 @@
+======================================================================================================================================================
+REMOTE_SENSING — rede do GA c00043-f5 (encoder + cabeça do GA; sem cabeça de rosto; não roda hoje)
+======================================================================================================================================================
+Layer (nome)                      Tipo (kernel in→out s=stride g=groups)    Saída                    Param #  Operação
+------------------------------------------------------------------------------------------------------------------------------------------------------
+--- bloco encoder.0 (SpifilOpsBlock), entrada [1, 3, 224, 224]
+encoder.0.conv                    Conv2d k5x5 3→7 s1 p2 g1                  [1, 7, 224, 224]             532
+encoder.0.norm.0                  BatchNorm2d 7                             [1, 7, 224, 224]              14  não muda shape: BatchNorm2d
+encoder.0.norm.1                  ZCAWhitening 7 (ajustado=True)            [1, 7, 224, 224]               0  não muda shape: ZCAWhitening
+encoder.0.activation              SELU                                      [1, 7, 224, 224]               0  não muda shape: SELU
+encoder.0.dropout                 Identity                                  [1, 7, 224, 224]               0  não muda shape: Identity (nada)
+encoder.0.pool                    MaxPool2d k3 s2 p1                        [1, 7, 112, 112]               0
+--- bloco encoder.1 (SpifilOpsBlock), entrada [1, 7, 112, 112]
+encoder.1.conv                    Conv2d k3x3 7→14 s1 p1 g1                 [1, 14, 112, 112]            896
+encoder.1.norm                    ZCAWhitening 14 (ajustado=True)           [1, 14, 112, 112]              0  não muda shape: ZCAWhitening
+encoder.1.activation              GELU                                      [1, 14, 112, 112]              0  não muda shape: GELU
+encoder.1.dropout                 Identity                                  [1, 14, 112, 112]              0  não muda shape: Identity (nada)
+encoder.1.skip                    Conv2d k1x1 7→14 s1 p0 g1                 [1, 14, 112, 112]            112  projeção do residual (skip)
+encoder.1 ·soma                   y + skip(x)                               [1, 14, 112, 112]              0  não muda shape: soma residual
+encoder.1.pool                    MaxPool2d k3 s2 p1                        [1, 14, 56, 56]                0
+--- bloco encoder.2 (SpifilOpsBlock), entrada [1, 14, 56, 56]
+encoder.2.conv.branches.b1        Conv2d k1x1 14→42 s1 p0 g1                [1, 42, 56, 56]              630
+encoder.2.conv.branches.b3        Conv2d k3x3 14→42 s1 p1 g1                [1, 42, 56, 56]            5,334
+encoder.2.conv.branches.b5        Conv2d k5x5 14→42 s1 p2 g1                [1, 42, 56, 56]           14,742
+encoder.2.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 14, 56, 56]                0  não muda shape: MaxPool2d
+encoder.2.conv.branches.pool.proj Conv2d k1x1 14→42 s1 p0 g1                [1, 42, 56, 56]              630
+encoder.2.conv ·cat               torch.cat 42+42+42+42                     [1, 168, 56, 56]               0  concat dos 4 ramos inception
+encoder.2.norm.0                  BatchNorm2d 168                           [1, 168, 56, 56]             336  não muda shape: BatchNorm2d
+encoder.2.norm.1                  DecorrelatedBatchNorm                     [1, 168, 56, 56]             336  não muda shape: DecorrelatedBatchNorm
+encoder.2.activation              SELU                                      [1, 168, 56, 56]               0  não muda shape: SELU
+encoder.2.dropout                 Identity                                  [1, 168, 56, 56]               0  não muda shape: Identity (nada)
+encoder.2.skip                    Conv2d k1x1 14→168 s1 p0 g1               [1, 168, 56, 56]           2,520  projeção do residual (skip)
+encoder.2 ·soma                   y + skip(x)                               [1, 168, 56, 56]               0  não muda shape: soma residual
+encoder.2.pool                    Identity                                  [1, 168, 56, 56]               0  não muda shape: Identity (nada)
+--- bloco encoder.3 (SpifilOpsBlock), entrada [1, 168, 56, 56]
+encoder.3.conv.branches.b1        Conv2d k1x1 168→70 s1 p0 g1               [1, 70, 56, 56]           11,830
+encoder.3.conv.branches.b3        Conv2d k3x3 168→70 s1 p1 g1               [1, 70, 56, 56]          105,910
+encoder.3.conv.branches.b5        Conv2d k5x5 168→70 s1 p2 g1               [1, 70, 56, 56]          294,070
+encoder.3.conv.branches.pool.pool MaxPool2d k3 s1 p1                        [1, 168, 56, 56]               0  não muda shape: MaxPool2d
+encoder.3.conv.branches.pool.proj Conv2d k1x1 168→70 s1 p0 g1               [1, 70, 56, 56]           11,830
+encoder.3.conv ·cat               torch.cat 70+70+70+70                     [1, 280, 56, 56]               0  concat dos 4 ramos inception
+encoder.3.norm.0                  BatchNorm2d 280                           [1, 280, 56, 56]             560  não muda shape: BatchNorm2d
+encoder.3.norm.1                  DecorrelatedBatchNorm                     [1, 280, 56, 56]             560  não muda shape: DecorrelatedBatchNorm
+encoder.3.activation              ReLU                                      [1, 280, 56, 56]               0  não muda shape: ReLU
+encoder.3.dropout                 Identity                                  [1, 280, 56, 56]               0  não muda shape: Identity (nada)
+encoder.3.pool                    MaxPool2d k3 s2 p1                        [1, 280, 28, 28]               0
+--- cabeça (EmbeddingHead), entrada [1, 280, 28, 28]
+head.proj.0                       Conv2d k1x1 280→1280 s1 p0 g1             [1, 1280, 28, 28]        359,680
+head ·pool                        pooling gem (função)                      [1, 1280]                      0  mapa → vetor (embedding do GA)
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Total params: 810,522
+Encoder: 450,842
+Cabeça do GA (EmbeddingHead): 359,680
+Checkpoint do GA: modehb_strat_prefix_2130/remote_sensing/state/seed42/candidates/c00043/f5/encoder.pt
+Carga strict=True dos pesos do checkpoint: encoder OK, cabeça OK
+Conferência: montado 810,522 | checkpoint 810,522 | receita 810,522 -> BATE
+Buffers (fora dos params): 8,669 no total; ZCA: encoder.0.norm.1.mu 7; encoder.0.norm.1.W 49; encoder.1.norm.mu 14; encoder.1.norm.W 196
+Entrada: 1×3×224×224
+Embedding: [1, 1280]
+
+★ CUSTOMIZAÇÃO ArcFace/AdaFace: NENHUMA nesta rede (é a rede do GA pura; não roda nos rostos hoje).
