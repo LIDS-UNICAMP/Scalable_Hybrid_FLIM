@@ -35,7 +35,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms.functional import InterpolationMode, normalize, pil_to_tensor, resized_crop
 
-from config import get_single_parasite_paths
+from core.dataset_paths import get_single_parasite_paths
 from core.data.loaders import ift_lab_loader, pil_loader
 from core.data.parasite_dataset import ParasiteDataset
 
@@ -212,7 +212,7 @@ class _MaskCollator:
 
 
 class IJepaCropDataModule(L.LightningDataModule):
-    """Crop do bbox + mascaras I-JEPA. Aceita todas as chaves de configs/dataset/<ds>/split_<s>.yaml;
+    """Crop do bbox + mascaras I-JEPA. Aceita todas as chaves de experiments/training/lightning/dataset/<ds>/split_<s>.yaml;
     loader, image_size, V_train, V_eval e use_mask sao ignoradas (o crop e sempre crop_size, LAB + RGB).
     """
 

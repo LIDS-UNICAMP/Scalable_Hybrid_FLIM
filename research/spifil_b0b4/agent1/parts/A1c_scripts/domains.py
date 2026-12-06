@@ -1,4 +1,4 @@
-"""A1c: caracterização dos domínios das 12 bases das buscas (configs ga_search/config/modehb/datasets)."""
+"""A1c: caracterização dos domínios das 12 bases das buscas (configs experiments/architecture_search/search_spaces/modehb/datasets)."""
 import glob, hashlib, json, math, os, sys
 from collections import Counter
 import numpy as np
@@ -10,7 +10,7 @@ FEAT = {'aid': 'aid', 'coconut_trees': 'coconut_trees', 'flowers': 'flowers', 'f
         'ham10000': 'ham10000', 'remote_sensing': 'remote_sensing', 'eggs': 'Eggs_pre', 'eggs_raw': 'Eggs_rawm',
         'larvae': 'Larvae_pre', 'larvae_raw': 'Larvae_raw', 'protozoan': 'Protozoan_pre', 'protozoan_raw': 'Protozoan_rawm'}
 out = {}
-for y in sorted(glob.glob(f'{REPO}/ga_search/config/modehb/datasets/*.yaml')):
+for y in sorted(glob.glob(f'{REPO}/experiments/architecture_search/search_spaces/modehb/datasets/*.yaml')):
     c = yaml.safe_load(open(y))
     root = c['root']
     sj = c['split_json'].format(root=root, split=c['split'])

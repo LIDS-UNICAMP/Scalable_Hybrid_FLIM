@@ -6,13 +6,13 @@ project: progressive_mo_dehb
 entity: ophira-ai
 seed: 42
 seeds: [42, 43, 44]            # repetições independentes da busca; ablações usam os mesmos
-dataset_config_dir: ga_search/config/modehb/datasets
+dataset_config_dir: experiments/architecture_search/search_spaces/modehb/datasets
 datasets: [larvae, remote_sensing, flowers, ham10000, aid, eggs, coconut_trees, protozoan]   # food101 removido (tempo)
 split: 1
 val_max_samples: null           # validação INTEIRA (null). O default antigo 512 cortava a val ordenada por classe (coconut só via a classe 1)
 search_split_key: validation   # NUNCA train/test na busca; rótulos não são lidos
 image_size: 224
-# SPiFiL estendido (ga_search/modehb/spifil_ops.py): true = SPiFiL também para kernel 1/7, pointwise,
+# SPiFiL estendido (architecture_search/strategies/modehb/spifil_ops.py): true = SPiFiL também para kernel 1/7, pointwise,
 # depthwise, dwsep, gelu/selu/prelu/leaky_relu, avgpool, norms e residual (aproximações marcadas em
 # provenance["spifil_variant"]). false (default) = comportamento atual: repair_for_spifil + fit_new_block.
 spifil_ops: true
@@ -90,7 +90,7 @@ stages:
       ae_schedule: [decoder_first, joint]     # por camada: SPiFiL -> congela e treina só o decoder -> depois backprop no bloco
     inherit_from: none           # operators_from_start: buscado junto com o macro desde o bracket 0
 
-# --- MO-DEHB estratificado por PARÂMETROS (ga_search/modehb/strata.py; 14/11) ---
+# --- MO-DEHB estratificado por PARÂMETROS (architecture_search/strategies/modehb/strata.py; 14/11) ---
 # Categoria = nº total de parâmetros do encoder + projeção final 1x1 (medido após avaliar;
 # estimado estruturalmente antes). MACs/FLOPs/latência seguem só como métricas/objetivo.
 stratified:
@@ -160,7 +160,7 @@ svm_fitness: {C: 100, scaler: none, max_train: 4000, kappa_weight: 1.0, solver: 
               readout: so2_4096, so2_n_px: 64, so2_batch_size: 16, tta: 1, whiten: none,
               wise_alphas: [0.0, 0.25, 0.5, 0.75, 1.0]}
 # v4: fitness = SVM ORIGINAL do repo (linear, C=100, SEM scaler) sobre a leitura REPORTADA so2_4096_pca
-# (research/spifil_b0b4/readout_x; ga_search/modehb/so2_readout.py). A v3 usava cov_head+StandardScaler,
+# (research/spifil_b0b4/readout_x; architecture_search/strategies/modehb/so2_readout.py). A v3 usava cov_head+StandardScaler,
 # com ρ 0,09 contra o κ reportado.
 
 collapse:                      # candidato com colapso → quality = 0, não entra na frente

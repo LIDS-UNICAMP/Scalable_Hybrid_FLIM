@@ -36,7 +36,7 @@ Two distillation strategies:
     hybrid
         loss = alpha * L_SSL + (1 - alpha) * KL( softmax(y_T/T) || log_softmax(y_S/T) ) * T^2
 
-O que NAO veio junto (era CLI, agora e train.py + experiment YAML):
+O que NAO veio junto (era CLI, agora e training/train.py + experiment YAML):
 ``_build_parser`` (src/modules/distillation_conv_module.py:423), ``_csv_ints``
 (:469), ``_dataset_short_to_parasite_name`` (:473), ``_run_one`` (:482),
 ``main`` (:647) e ``_save_metadata`` (:692). Os grupos de flags e o ``run_grid``
@@ -44,7 +44,7 @@ de src/models/distillation.py:279-497 vao para ``methods/distillation/cli.py``.
 
 O parse do ``architecture.json``, a correcao de canais pelos kernels reais e a
 carga dos pesos FLIM sairam do ``__init__``: agora vivem atras da porta unica
-``flim.build``, consumida pelo ``LeJEPAFLIMModel``. Com isso o caso especial do
+``architectures.spifil.build``, consumida pelo ``LeJEPAFLIMModel``. Com isso o caso especial do
 protozoan (``PROTOZOAN_FLIM_ARCH``) deixa de existir aqui — o
 ``architecture.json`` de ch24_30_48 ja traz layer2 com 30 canais e
 ``get_actual_channels_from_weights`` corrige os canais do mesmo jeito de antes.
@@ -175,7 +175,7 @@ class DistillationConvModule(FrozenTeacherCheckpointMixin, KnnKappaProbeMixin, p
 
         # ── Build student (LeJEPAFLIM backbone) ───────────────────────────
         # arch_json, canais reais e pesos FLIM sao resolvidos dentro do model
-        # pela porta unica `flim.build`. O caso do protozoan (cujos kernels
+        # pela porta unica `architectures.spifil.build`. O caso do protozoan (cujos kernels
         # entregam 30 filtros na layer2, nao 32) continua correto porque quem
         # le os canais reais dos arquivos de bias e a propria porta.
         self.student = LeJEPAFLIMModel(

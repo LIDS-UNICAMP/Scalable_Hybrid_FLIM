@@ -1,4 +1,0 @@
-# H-MODEHB braco A — SMOKE em CPU (15 min).
-#   python -m experiments.ray.launch experiments/ga/hmodehb_A_smoke.yaml
-yaml_s: [hmodehb_A.yaml, _base/smoke_cpu.yaml]
-name: hmodehb_A_smoke

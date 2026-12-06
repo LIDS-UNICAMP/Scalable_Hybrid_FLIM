@@ -1,4 +1,4 @@
-"""Cadeia de crescimento v3, morfismos (ga_search/backbones/morphisms_v3.py + whitening no deepen_residual_zero):
+"""Cadeia de crescimento v3, morfismos (architectures/backbones/morphisms_v3.py + whitening no deepen_residual_zero):
 preservação EXATA de inception_branch_add / dense_concat, checkpoint, hash antigo, bad_filters/replace_filters."""
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.backbones import build as BB  # noqa: E402
-from ga_search.backbones import checkpoint as CK  # noqa: E402
-from ga_search.backbones import morphisms as MO  # noqa: E402
-from ga_search.backbones import morphisms_v3 as M3  # noqa: E402
-from ga_search.backbones.spec import BackboneSpec, HeadSpec, InputSpec, LayerSpec, StageSpec  # noqa: E402
+from architectures.backbones import build as BB  # noqa: E402
+from architectures.backbones import checkpoint as CK  # noqa: E402
+from architectures.backbones import morphisms as MO  # noqa: E402
+from architectures.backbones import morphisms_v3 as M3  # noqa: E402
+from architectures.backbones.spec import BackboneSpec, HeadSpec, InputSpec, LayerSpec, StageSpec  # noqa: E402
 
 RES = 32
 

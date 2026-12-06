@@ -30,7 +30,7 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from config import get_parasito_split_paths, get_single_parasite_paths
+from core.dataset_paths import get_parasito_split_paths, get_single_parasite_paths
 from core.data.loaders import ift_lab_loader, pil_loader
 
 logger = logging.getLogger(__name__)

@@ -1,4 +1,4 @@
-"""Tests for ga_search/modehb/regularizers.py.
+"""Tests for architecture_search/strategies/modehb/regularizers.py.
 
 Run: python tests/modehb/test_regularizers.py   (pytest optional: python -m pytest ...)
 """
@@ -10,7 +10,7 @@ import torch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from ga_search.modehb.regularizers import SIGReg, WeakSIGReg, build_regularizer
+from architecture_search.strategies.modehb.regularizers import SIGReg, WeakSIGReg, build_regularizer
 
 N, D = 512, 128
 

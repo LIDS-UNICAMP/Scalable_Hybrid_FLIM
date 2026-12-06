@@ -19,7 +19,7 @@
 """svm.py — o ajuste de SVM do projeto, em UM lugar so.
 
 Aqui moram `fit_svm`, `fit_svm_with_diagnostics` e `svm_protocol`, movidos
-verbatim de `eval/svm.py`. Todo mundo (`eval/`, `eval/svm_variants/`,
+verbatim de `evaluation/svm.py`. Todo mundo (`evaluation/`, `evaluation/evaluators/svm_variants/`,
 `analysis/`) importa daqui: existe UMA definicao de `fit_svm` no repositorio.
 
 POR QUE O PARAMETRO `scaler` EXISTE E O QUE ELE SEPARA
@@ -33,8 +33,8 @@ REGUAS do projeto:
   Padronizar aqui so adicionaria ruido. Usada por todos os braços menos dois.
 
 * `scaler=True` — a regua da projecao, 1280-d. As duas arms de projecao
-  (`eval/svm_variants/svm_real_flim.py` e
-  `eval/svm_variants/svm_distill_with_projection.py`) precisam de
+  (`evaluation/evaluators/svm_variants/svm_real_flim.py` e
+  `evaluation/evaluators/svm_variants/svm_distill_with_projection.py`) precisam de
   `StandardScaler` para o libsvm convergir; sem ele o solver bate no teto.
 
 As duas reguas NAO sao comparaveis entre si — e disso que trata

@@ -14,10 +14,10 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ga_search.hmodehb import fitness_v2 as FV  # noqa: E402
-from ga_search.hmodehb import integrity as I  # noqa: E402
-from ga_search.hmodehb import run_hsearch as R  # noqa: E402
-from ga_search.modehb import strata as S  # noqa: E402
+from architecture_search.strategies.hmodehb import fitness_v2 as FV  # noqa: E402
+from architecture_search.strategies.hmodehb import integrity as I  # noqa: E402
+from architecture_search.strategies.hmodehb import run_hsearch as R  # noqa: E402
+from architecture_search.strategies.modehb import strata as S  # noqa: E402
 
 SPEC = FV.spec(FV.validate_eval({"fitness_mode": "svm_kappa", "svm_fitness": {"C": 100, "scaler": "none"}}),
                val_sha256="synthetic-val", n_val=60, dataset="remote_sensing", split=1)

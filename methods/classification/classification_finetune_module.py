@@ -26,7 +26,7 @@ parametro `freeze_encoder` virou `freeze`, para desfazer o shadowing que impedia
 classe de instanciar. Detalhe do antes/depois no comentario dentro de __init__.
 A origem em src/ fica intacta com o bug (src/ e read-only nesta refatoracao).
 
-class_path a atualizar no mesmo commit: configs/model/classifier.yaml:5
+class_path a atualizar no mesmo commit: experiments/training/lightning/model/classifier.yaml:5
 (``src.modules.ClassificationFinetuneModule`` -> ``methods.classification.ClassificationFinetuneModule``).
 """
 from __future__ import annotations

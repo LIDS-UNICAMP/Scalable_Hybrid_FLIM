@@ -20,7 +20,7 @@
 
 Funde `src/utils/wandb_cache.py` e `src/utils/get_names_wandb.py` em duas funcoes:
 
-* `cached_history` — le/atualiza o snapshot em `configs/wandb_update/ids_wandb.json`.
+* `cached_history` — le/atualiza o snapshot em `experiments/training/lightning/wandb_update/ids_wandb.json`.
 * `resolve_run`    — converte nomes canonicos de experimento em nomes de run de
   fine-tuning, resolvendo colisao com sufixo de `run_id`.
 

@@ -1,6 +1,6 @@
 # Barlow Twins: regras de implementação fiéis ao artigo e ao código oficial
 
-> Escopo: como implementar Barlow Twins dentro de `ga_search/modehb/ssl_trainers.py::train_global_ssl`,
+> Escopo: como implementar Barlow Twins dentro de `architecture_search/strategies/modehb/ssl_trainers.py::train_global_ssl`,
 > o que é **fiel** ao artigo/código e o que é **adaptação** ao nosso caso (CNN rasa com SPiFiL, 224 px,
 > datasets de 1k a 10k imagens, GPU de 48 GB, batch 64 fixo).
 > Fontes lidas: PDF arXiv:2103.03230v3 (ICML 2021) e `facebookresearch/barlowtwins@main`
@@ -99,7 +99,7 @@
 
 ## 5. Divergências e o que falta no nosso código
 
-Arquivo: `ga_search/modehb/ssl_trainers.py` (lido em 17/11/2026).
+Arquivo: `architecture_search/strategies/modehb/ssl_trainers.py` (lido em 17/11/2026).
 
 | # | Onde [N] | Hoje | Barlow Twins oficial | Gravidade |
 |---|---|---|---|---|

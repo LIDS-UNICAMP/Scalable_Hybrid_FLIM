@@ -1,4 +1,4 @@
-"""PNAS-CS (ga_search/modehb/pnas_cs.py): compound scaling, growth through the external_seed morphisms,
+"""PNAS-CS (architecture_search/strategies/pnas_cs/pnas_cs.py): compound scaling, growth through the external_seed morphisms,
 mutations, P-level promotions, Phase 0, bf16 path, W&B panels, resume, features-off == original behaviour."""
 import copy
 import functools
@@ -13,16 +13,17 @@ import torch
 import yaml
 from torch import nn
 
-from ga_search.modehb import external_seed as ES
-from ga_search.modehb import modehb as M
-from ga_search.modehb import pnas_cs as PC
-from ga_search.modehb import run_search as RS
-from ga_search.modehb import strata as S
-from ga_search.modehb.init import repair_for_spifil
-from ga_search.modehb.spifil_ops import random_twin_ops, to_ops_spec
+from architecture_search.strategies.modehb import external_seed as ES
+from architecture_search.strategies.modehb import modehb as M
+from architecture_search.strategies.pnas_cs import pnas_cs as PC
+from architecture_search.strategies.lemonade import lemonade as LM
+from architecture_search.strategies.modehb import run_search as RS
+from architecture_search.strategies.modehb import strata as S
+from architecture_search.strategies.modehb.init import repair_for_spifil
+from architecture_search.strategies.modehb.spifil_ops import random_twin_ops, to_ops_spec
 
 ROOT = Path(__file__).resolve().parents[2]
-CFG_DIR = ROOT / "ga_search" / "config" / "modehb"
+CFG_DIR = ROOT / "experiments" / "architecture_search" / "search_spaces" / "modehb"
 SPIFIL_REPAIR = functools.partial(repair_for_spifil, spifil_ops=True)
 PC_CFG = PC.pnas_config({"enabled": True})
 CAP = PC.cap(PC_CFG)
@@ -293,7 +294,7 @@ def test_mutations_valid_under_cap(op):
 # ───────────────────────────────────────────────────────────── MO-DEHB integration
 def _run(tmp, overrides=(), logger=None, ev=None, **kw):
     ev = ev or _Eval()
-    s = M.MODEHB({**_cfg(overrides), **kw}, ev, tmp, spifil_repair=SPIFIL_REPAIR, logger=logger)
+    s = PC.PNASCSSearch({**_cfg(overrides), **kw}, ev, tmp, spifil_repair=SPIFIL_REPAIR, logger=logger)
     return s, s.run(resume=(Path(tmp) / "search_state.json").exists()), ev
 
 
@@ -377,8 +378,8 @@ def test_existing_configs_identical_with_features_off(tmp_path):
         c = cfg["search"]
         c["spifil_pool_sizes"] = [32] * 14
         c.pop("external_seed", None)
-        s = M.MODEHB(c, fake, tmp_path / name, spifil_repair=SPIFIL_REPAIR)
-        assert s.pnas is None and s.dim == M.DIM
+        s = (LM.LemonadeSearch if "lemonade" in name else M.MODEHB)(c, fake, tmp_path / name, spifil_repair=SPIFIL_REPAIR)
+        assert getattr(s, "pnas", None) is None and s.dim == M.DIM
         got = [[j["arch_hash"], j["fidelity"], j["role"], j["cand_id"]] for j in s.run()["jobs"]]
         assert got == gold[name], name
     s = M.MODEHB(dict(fidelities=[1, 3, 9], eta=3, max_brackets=3, seed=7, image_size=64), fake, tmp_path / "plain")
@@ -408,7 +409,7 @@ def test_amp_dtype_resolution():
 
 
 def test_whitening_runs_fp32_under_bf16_autocast():
-    from ga_search.modehb.ops_norm_act import DecorrelatedBatchNorm, ZCAWhitening
+    from architecture_search.strategies.modehb.ops_norm_act import DecorrelatedBatchNorm, ZCAWhitening
     torch.manual_seed(0)
     x = torch.randn(8, 6, 5, 5)
     z = ZCAWhitening(6).fit(x)
@@ -430,8 +431,8 @@ def _cpu_autocast_on():
 
 
 def test_ssl_bf16_losses_fp32(monkeypatch):
-    from ga_search.modehb import ssl_trainers as T
-    from ga_search.modehb.pooling_head import EmbeddingHead
+    from architecture_search.strategies.modehb import ssl_trainers as T
+    from architecture_search.strategies.modehb.pooling_head import EmbeddingHead
     seen = []
     real = T.RealSIGReg
 
@@ -452,7 +453,7 @@ def test_ssl_bf16_losses_fp32(monkeypatch):
 
 
 def test_local_ae_bf16_runs_and_loss_fp32():
-    from ga_search.modehb.local_ae import train_local_ae
+    from architecture_search.strategies.modehb.local_ae import train_local_ae
     torch.manual_seed(0)
     prefix = nn.Sequential(nn.Conv2d(3, 4, 3, padding=1), nn.ReLU())
     blk = nn.Sequential(nn.Conv2d(4, 6, 3, padding=1), nn.ReLU())
@@ -465,7 +466,7 @@ def test_local_ae_bf16_runs_and_loss_fp32():
 def test_controller_log_pnas_offline(tmp_path, monkeypatch):
     monkeypatch.setenv("WANDB_MODE", "disabled")
     monkeypatch.setenv("WANDB_DIR", str(tmp_path))
-    from ga_search.modehb import wandb_logger as WL
+    from architecture_search.strategies.modehb import wandb_logger as WL
     run = WL.ControllerRun(ref_point=[1.1, 1.1], max_fidelity=9.0, name="t", project="pnas_cs_test")
     tabs = {"kappa_vs_params": (["cand_id", "params", "kappa"], [["c1", 1e5, 0.5], ["c2", 2e5, 0.6]],
                                 ("scatter", "params", "kappa", None)),
@@ -478,7 +479,7 @@ def test_controller_log_pnas_offline(tmp_path, monkeypatch):
 
 
 def test_monitor_report_covers_pnas_and_phase0(tmp_path, monkeypatch):
-    from ga_search.modehb import monitor_report as MR
+    from architecture_search.strategies.modehb import monitor_report as MR
     assert "artifacts/pnas_cs" in MR.ROOT_GLOBS and MR._kind("artifacts/pnas_cs") == "pnas_cs"
     st = tmp_path / "artifacts" / "pnas_cs" / "remote_sensing" / "state" / "seed42"
     st.mkdir(parents=True)
@@ -500,7 +501,7 @@ def test_external_seed_is_a_family_seed_and_grows(tmp_path):
     c = _cfg(["search.external_seed.enabled=true"])
     c["external_seed"] = ES.prepare({**c["external_seed"], "enabled": True}, tmp_path)
     ev = _Eval()
-    s = M.MODEHB(c, ev, tmp_path, spifil_repair=SPIFIL_REPAIR)
+    s = PC.PNASCSSearch(c, ev, tmp_path, spifil_repair=SPIFIL_REPAIR)
     init = s._initial()
     assert init[0].get("external") and init[0]["pnas"]["origin"] == "seed_external"
     st = s.run()
@@ -520,7 +521,7 @@ def test_checkpoint_seed_imports_through_grow_fp(tmp_path, monkeypatch):
     ck = tmp_path / "seed.pt"
     torch.save({"encoder": enc, "head": None, "genome": g, "effective_specs": [b.spec for b in enc]}, ck)
     inh = PC.checkpoint_inherit({"checkpoint": str(ck), "genome": g, "name": "ckpt:t"})
-    from ga_search.modehb.run_search import _NullRun
+    from architecture_search.strategies.modehb.run_search import _NullRun
     e2, specs, logs = ev._grow_fp(g, {}, 1, 0, _NullRun(), inh)
     x = torch.rand(2, 3, 32, 32)
     with torch.no_grad():
@@ -543,7 +544,7 @@ def test_evaluator_grow_fp_compound_child(tmp_path, monkeypatch):
     assert lm is not None and child["depth"] > parent["depth"]
     inh = {"checkpoint": str(ck), "layer_map": lm, "parent_layers": ES.active_layers(parent),
            "parent_cand_id": "c1", "parent_fidelity": 2.0}
-    from ga_search.modehb.run_search import _NullRun
+    from architecture_search.strategies.modehb.run_search import _NullRun
     e2, specs, logs = ev._grow_fp(child, {}, 1, 0, _NullRun(), inh)
     assert len(e2) == child["depth"] and ev._fp_info["n_fp_layers"] == child["depth"]
     assert ev._fp_info["rel_err"] is not None and ev._fp_info["rel_err"] < 1e-5
@@ -566,7 +567,7 @@ class _ImgDS(torch.utils.data.Dataset):
 
 
 def _cpu_evaluator(tmp_path, monkeypatch):
-    import ga_search.progressive_data as PD
+    import architecture_search.strategies.progressive_nas.progressive_data as PD
     from torch.utils.data import DataLoader
     monkeypatch.setattr(PD, "load_data", lambda cfg, out: (DataLoader(_ImgDS(24), batch_size=8),
                                                             DataLoader(_ImgDS(12, 100), batch_size=8),
@@ -590,7 +591,7 @@ def test_checkpoint_seed_memory_guard(tmp_path):
         (d / "result.json").write_text(json.dumps({"peak_gpu_mem_gb": peak}))
     c = _cfg(["search.stratified.memory_budget_gb=40"])
     c["pnas_cs"]["seeds"] = {"checkpoints": {"remote_sensing": [str(tmp_path / n / "f5" / "encoder.pt") for n in ("ok", "big")]}}
-    s = M.MODEHB(c, _Eval(), tmp_path / "out", spifil_repair=SPIFIL_REPAIR)
+    s = PC.PNASCSSearch(c, _Eval(), tmp_path / "out", spifil_repair=SPIFIL_REPAIR)
     names = [g["pnas"].get("name") for g in s._initial() if g["pnas"]["origin"] == "seed_checkpoint"]
     assert names == ["ckpt:ok/f5"]                     # 30 GB x 4/2 views = 60 GB > 40 -> skipped
 
@@ -598,7 +599,7 @@ def test_checkpoint_seed_memory_guard(tmp_path):
 def test_cov_readout_eigh_fallback(monkeypatch):
     """CovReadout eigh: identical when LAPACK converges; on non-convergence (dead-ReLU, repeated zero
     eigenvalues) the jittered retry is used instead of failing the whole job."""
-    from ga_search.modehb import pooling_head as PH
+    from architecture_search.strategies.modehb import pooling_head as PH
     torch.manual_seed(0)
     x = torch.randn(64, 6, dtype=torch.float64)
     x[:, 3:] = 0.0                                        # dead channels: repeated zero eigenvalues

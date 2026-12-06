@@ -135,9 +135,9 @@ def test_config_drift_cli(tmp_path):
 @pytest.fixture(scope="module")
 def real_run(tmp_path_factory):
     import _runner as RN
-    from ga_search.hmodehb import run_hsearch as R
-    from ga_search.hmodehb.hevaluate import HEvaluator
-    from ga_search.modehb import supervised_fitness as SF
+    from architecture_search.strategies.hmodehb import run_hsearch as R
+    from architecture_search.strategies.hmodehb.hevaluate import HEvaluator
+    from architecture_search.metrics import svm_fitness as SF
     out = tmp_path_factory.mktemp("real") / "run"
     cfg = RN.real_cfg(out)
     ev = HEvaluator(cfg, out)
@@ -170,12 +170,12 @@ def test_real_e2e_zero_failed_v2(real_run):
         assert r["quality"] == min(max(r["kappa_val_orig"], 0.0), 1.0) and "aux" in r
         assert r["params"] <= 5_500_000 and j["bk"] == r["bk"]
         assert r["fitness_sig"] == st["fitness_sig"] == ev.fitness_sig and r["cand_key"] == j["cand_key"]
-        from ga_search.hmodehb import integrity as I
+        from architecture_search.strategies.hmodehb import integrity as I
         assert I.file_sha256(r["checkpoint"]) == r["checkpoint_sha256"]
         assert json.loads(Path(r["checkpoint"]).with_name("result.json").read_text())["cand_key"] == j["cand_key"]
     assert st["fitness_spec"]["val_sha256"] == ev.split_hash and st["fitness_spec"]["n_val"] == 12
     # A1b: TODA decisao (5 alphas do WiSE por job + kappa final) pela regua ORIG-val gravada
-    from ga_search.hmodehb import fitness_v2 as FV
+    from architecture_search.strategies.hmodehb import fitness_v2 as FV
     want = FV.ruler_sig(st["fitness_spec"])
     paid = [j for j in st["jobs"] if not j["cached"]]
     assert all(j["result"]["decision_rulers"] == [want] for j in st["jobs"])
@@ -201,7 +201,7 @@ def test_real_checkpoint_reloads_bitwise(real_run):
 
 
 def test_real_resume_adopts_without_retraining(real_run, monkeypatch):
-    from ga_search.hmodehb import run_hsearch as R
+    from architecture_search.strategies.hmodehb import run_hsearch as R
     out, cfg, ev, s, st, _ = real_run
     p = Path(out, "search_state.json")
     full = json.loads(p.read_text())
@@ -217,9 +217,9 @@ def test_real_resume_adopts_without_retraining(real_run, monkeypatch):
 
 def test_real_nan_in_ssl_fails_and_search_continues(tmp_path):
     import _runner as RN
-    from ga_search.hmodehb import run_hsearch as R
-    from ga_search.hmodehb.hevaluate import HEvaluator
-    from ga_search.modehb import ssl_trainers as SSL
+    from architecture_search.strategies.hmodehb import run_hsearch as R
+    from architecture_search.strategies.hmodehb.hevaluate import HEvaluator
+    from architecture_search.strategies.modehb import ssl_trainers as SSL
     out = tmp_path / "run"
     cfg = RN.real_cfg(out, ["search.initial_size=3"])
     ev = HEvaluator(cfg, out)
@@ -263,9 +263,9 @@ def test_real_kill9_after_result_adopted(tmp_path):
 def test_real_cov_in_any_decision_fails(tmp_path, monkeypatch):
     """Se o WiSE/fitness voltar a ler cov_head (o bug medido pelo A1b), a busca para no 1o job."""
     import _runner as RN
-    from ga_search.hmodehb import fitness_v2 as FV
-    from ga_search.hmodehb import run_hsearch as R
-    from ga_search.hmodehb.hevaluate import HEvaluator
+    from architecture_search.strategies.hmodehb import fitness_v2 as FV
+    from architecture_search.strategies.hmodehb import run_hsearch as R
+    from architecture_search.strategies.hmodehb.hevaluate import HEvaluator
     out = tmp_path / "run"
     cfg = RN.real_cfg(out, ["search.initial_size=2"])
     ev = HEvaluator(cfg, out)

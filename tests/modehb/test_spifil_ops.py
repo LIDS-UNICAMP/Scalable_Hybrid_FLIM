@@ -1,12 +1,12 @@
-"""Tiny CPU tests for ga_search.modehb.spifil_ops (REAL SPiFiL fits on synthetic PNGs)."""
+"""Tiny CPU tests for architecture_search.strategies.modehb.spifil_ops (REAL SPiFiL fits on synthetic PNGs)."""
 import numpy as np
 import pytest
 import torch
 from torch import nn
 
-import flim.progressive as progressive
-from ga_search.modehb import init as mi
-from ga_search.modehb import spifil_ops as so
+import architecture_growth.strategies.progressive as progressive
+from architecture_search.strategies.modehb import init as mi
+from architecture_search.strategies.modehb import spifil_ops as so
 
 SIZE = 32
 CFG = {"device": "cpu", "image_size": SIZE, "n_superpixels": 30, "impurities": True}  # N = 150 seeds
@@ -118,7 +118,7 @@ def test_dense_kernels_faithful(samples, kernel):
 
 
 def test_dense_k3_matches_fit_new_block(samples):
-    """Same library path: identical filters to flim.progressive.fit_new_block."""
+    """Same library path: identical filters to architecture_growth.strategies.progressive.fit_new_block."""
     ref, _ = progressive.fit_new_block(None, samples, {"kernel": 3, "channels": 8}, {**CFG, "seed": 5})
     block, _ = so.fit_ops_block(None, samples, so.to_ops_spec(_layer(), 3), {**CFG, "seed": 5})
     assert torch.allclose(ref.conv.weight, block.conv.weight)

@@ -6,13 +6,13 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from experiments.ray.schema import Experiment
-from ga_search.progressive import complementary_probe, read_config
+from infrastructure.ray.schema import Experiment
+from architecture_search.strategies.progressive_nas.progressive import complementary_probe, read_config
 from methods.autoencoder.progressive import auxiliary_init
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "ga_search/config/progressive_nas_synthetic.yaml"
+CONFIG = ROOT / "experiments/architecture_search/search_spaces/progressive_nas_synthetic.yaml"
 
 
 class ProgressiveConfigurationTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class ProgressiveConfigurationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Experiment.from_dict(data)
         exp = Experiment.from_dict({**data, "runner_args": {"progressive_nas": str(CONFIG)}})
-        from experiments.ray.runners.growth import run_arm
+        from training.runners.growth import run_arm
         result = run_arm(exp, dict(dataset="protozoan-cysts", split=1, percentage=5), 0, dry_run=True)
         self.assertEqual(len(result["plan"]), 1)
         self.assertIn("--progressive-nas", result["plan"][0])

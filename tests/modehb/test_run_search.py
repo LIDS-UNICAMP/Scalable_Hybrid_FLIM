@@ -1,11 +1,11 @@
 """Glue between search.yaml (I11 schema) and run_search, and W&B step re-basing."""
 from pathlib import Path
 
-from ga_search.modehb import run_search as RS
-from ga_search.modehb import modehb as M
+from architecture_search.strategies.modehb import run_search as RS
+from architecture_search.strategies.modehb import modehb as M
 import tempfile
 
-CFG = Path(__file__).resolve().parents[2] / "ga_search" / "config" / "modehb" / "search.yaml"
+CFG = Path(__file__).resolve().parents[2] / "experiments" / "architecture_search" / "search_spaces" / "modehb" / "search.yaml"
 
 
 def test_search_yaml_translates():
@@ -152,7 +152,7 @@ class _Calls:
 
 
 def _evaluator(tmp_path, monkeypatch, mode, ram_cache=True, max_train=10000):
-    import ga_search.progressive_data as PD
+    import architecture_search.strategies.progressive_nas.progressive_data as PD
     monkeypatch.setattr(PD, "load_data", _fake_load_data)
     monkeypatch.setattr(RS, "build_spifil_pool", lambda sel, train, k, seed: {s.label: [s] for s in sel})
     cfg = RS.load_config(CFG_V3 if mode else CFG, "remote_sensing", None,
@@ -185,7 +185,7 @@ def test_load_data_keeps_val_labels_and_caches_train(tmp_path, monkeypatch):
 
 
 def _run_fase_d(tmp_path, monkeypatch, mode):
-    from ga_search.modehb import ssl_trainers
+    from architecture_search.strategies.modehb import ssl_trainers
     ev, cfg = _evaluator(tmp_path, monkeypatch, mode)
     _init(ev, cfg, tmp_path)
     calls = _Calls()

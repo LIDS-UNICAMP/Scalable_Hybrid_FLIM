@@ -37,7 +37,7 @@ Run name convention: classhead_<dataset>_split<N>_pct<P>_sigmoid2l
 Movido de src/modules/classification_flim_module.py:90 (ClassificationFlimModule).
 O ``if __name__ == "__main__"`` e todo o argparse ficaram na origem: aqui so vive a
 LightningModule, instanciada por YAML. O encoder vem da porta unica do pacote
-(``flim.build``) e a cabeca de ``core.blocks``.
+(``architectures.spifil.build``) e a cabeca de ``core.blocks``.
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ from core.blocks import SigmoidClassificationModel
 # (on_validation_epoch_end) nunca passa `average`, entao kappa, acc e f1 saem bit-a-bit
 # iguais aos do W&B de hoje. `acc` continua sendo a acuracia MACRO (balanceada).
 from core.metrics import compute_metrics
-from flim import build
+from architectures.spifil import build
 
 _log = logging.getLogger(__name__)
 
@@ -80,7 +80,7 @@ class ClassificationFlimModule(pl.LightningModule):
         hidden_dim:          Head hidden size. Defaults to encoder_out_channels // 2 (48 -> 24).
         freeze_encoder:      If True, the FLIM encoder is frozen after init (requires_grad=False)
                               and only the TwoLayerSigmoidHead is trained. Mirrors the freeze/unfreeze
-                              distinction already used by the MLP probe configs (configs/evaluate/mlp/).
+                              distinction already used by the MLP probe configs (experiments/training/lightning/evaluate/mlp/).
         output_relu:         If True, inserts a ReLU between ``Linear(hidden, C)`` and the Softmax.
         output_softplus:     If True, inserts a Softplus in the same position — the smooth
                               counterpart of ``output_relu`` (non-zero gradient everywhere).

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import torch
 from spifil.metrics import Euclidean,Mahalanobis
 from spifil.scoring import FisherScorer,per_class_ranks
-from ga_search.progressive_spifil_memory import StreamingFisherScorer
+from architecture_search.strategies.progressive_nas.progressive_spifil_memory import StreamingFisherScorer
 warnings.filterwarnings('ignore',category=UserWarning)
 torch.set_num_threads(1)
 records=[]

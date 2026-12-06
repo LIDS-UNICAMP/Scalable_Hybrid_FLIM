@@ -46,7 +46,7 @@ import torch
 
 # analysis/checks/ esta a 2 niveis da raiz do repo (o arquivo veio de tools/, que era 1).
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# strip_teacher_only.py foi para experiments/ckpt/ no refactor; scripts/ fica no
+# strip_teacher_only.py foi para tools/ckpt/ no refactor; scripts/ fica no
 # path so enquanto os launchers antigos ainda viverem la.
 for _p in (_ROOT, os.path.join(_ROOT, "scripts"), os.path.join(_ROOT, "experiments", "ckpt")):
     if _p not in sys.path:
@@ -54,7 +54,7 @@ for _p in (_ROOT, os.path.join(_ROOT, "scripts"), os.path.join(_ROOT, "experimen
 
 from constants import (ARCH_JSON_FILENAME, ARTIFACTS_DISTILLATION_DIR,   # noqa: E402
                        FLIM_ARCH_BASE, TEACHER_PREFIX)
-from strip_teacher_only import human                               # noqa: E402
+from tools.ckpt.strip_teacher_only import human                               # noqa: E402
 
 
 def _nbytes(obj) -> int:

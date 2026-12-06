@@ -1,7 +1,7 @@
 import sys, torch, torch.nn as nn
 sys.path.insert(0, '/dados/home/moliveira/exps/growth/code')
-from ga_search.hmodehb.growth_chain import backbone_from_production
-from ga_search.backbones import morphisms as MO
+from architecture_search.strategies.hmodehb.growth_chain import backbone_from_production
+from architectures.backbones import morphisms as MO
 torch.set_grad_enabled(False)
 P='/dados/home/moliveira/Scalable_Hybrid_FLIM/artifacts/modehb_spifil/remote_sensing/state/seed42/candidates/c00306/f100/encoder.pt'
 b0,_=backbone_from_production(P,'remote_sensing',224)

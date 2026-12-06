@@ -124,9 +124,9 @@ def norm01(m):
 # ── passo 1: nomes do nosso teste ────────────────────────────────────────────
 
 def _ours_data(ds):
-    from ga_search.modehb.run_search import load_config
-    from ga_search.modehb.svm_on_demand import _test_loader
-    cfg = load_config(f"{REPO}/ga_search/config/modehb/search_v3.yaml", ds)
+    from architecture_search.strategies.modehb.run_search import load_config
+    from architecture_search.strategies.modehb.svm_on_demand import _test_loader
+    cfg = load_config(f"{REPO}/experiments/architecture_search/search_spaces/modehb/search_v3.yaml", ds)
     d = {k: v for k, v in cfg["data"].items() if k not in ("ram_cache", "val_max_samples", "drop_last")}
     d.update(num_workers=8, seed=cfg["seed"])                     # = monitor_report.evaluate_new
     return cfg, d, _test_loader(d)
@@ -252,8 +252,8 @@ def step_ours():
     import torch
     from pathlib import Path as P
     from core.svm import fit_svm
-    from ga_search.modehb.svm_on_demand import _features
-    from ga_search.progressive_data import load_data
+    from architecture_search.strategies.modehb.svm_on_demand import _features
+    from architecture_search.strategies.progressive_nas.progressive_data import load_data
     dev = torch.device("cuda")
     for base, (ds, ds_fm, _fm, ckpt, label, kappa) in BASES.items():
         if sys.argv[2:] and base not in sys.argv[2:] or not (WORK / base / "fm.npz").exists():

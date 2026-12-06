@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 
 import _helpers as H
-from ga_search.hmodehb import bk as BK
-from ga_search.hmodehb import fitness_v2 as FV
-from ga_search.hmodehb import integrity as I
-from ga_search.hmodehb import run_hsearch as R
-from ga_search.modehb import modehb as M
+from architecture_search.strategies.hmodehb import bk as BK
+from architecture_search.strategies.hmodehb import fitness_v2 as FV
+from architecture_search.strategies.hmodehb import integrity as I
+from architecture_search.strategies.hmodehb import run_hsearch as R
+from architecture_search.strategies.modehb import modehb as M
 
 
 def _run(out, arm="A", ev=None, overrides=(), allow=(), resume=None, **kw):
@@ -257,7 +257,7 @@ def test_adoption_refuses_corrupted_checkpoint(tmp_path):
 
 def test_decision_with_other_ruler_stops_search_unrecorded(tmp_path):
     """Qualquer decisao (aqui: o job 2 decidido por cov_head+scaler) para a busca sem gravar nada."""
-    from ga_search.hmodehb import fitness_v2 as FV2
+    from architecture_search.strategies.hmodehb import fitness_v2 as FV2
     ev = H.FakeEval(tmp_path)
     base = ev.__call__
 

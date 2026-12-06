@@ -1146,7 +1146,7 @@
  },
  "codigo_md5": {
   "fixed_attention.patch": "3e01844ffe7520da80cb4651b7b0f50c",
-  "ga_search/modehb/fixed_attention.py": "f26b5c302f2b55e4a2b86e519146d4b0",
+  "architecture_search/strategies/modehb/fixed_attention.py": "f26b5c302f2b55e4a2b86e519146d4b0",
   "tests/modehb/test_fixed_attention.py": "2974f5d72c909dbca92ec7f59685cb8f"
  }
 }

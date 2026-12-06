@@ -30,7 +30,7 @@ Adds a **configurable encoder initializer** via ``encoder_init``:
 
 Movido de src/modules/lejepa_flim_module.py. O parse do ``architecture.json``, a
 resolucao de canais e a carga dos pesos FLIM sairam daqui: agora vivem atras da
-porta unica ``flim.build``, consumida pelo ``LeJEPAFLIMModel``. A sequencia de
+porta unica ``architectures.spifil.build``, consumida pelo ``LeJEPAFLIMModel``. A sequencia de
 operacoes e a mesma de antes (monta o encoder, depois carrega os pesos), so mudou
 de arquivo.
 """
@@ -129,7 +129,7 @@ class LeJEPAFLIMModule(LeJEPAModule):
 
         # ── Build model ─────────────────────────────────────────────────
         # O arch_json, os canais reais e os pesos FLIM sao resolvidos dentro do
-        # model pela porta unica `flim.build`.
+        # model pela porta unica `architectures.spifil.build`.
         self.model = LeJEPAFLIMModel(
             arch_json=arch_json,
             init=encoder_init,

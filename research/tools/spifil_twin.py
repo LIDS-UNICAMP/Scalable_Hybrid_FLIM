@@ -6,7 +6,7 @@ Uso: python spifil_twin.py <encoder.pt original> <out_dir> [--device cuda]"""
 import sys, copy, shutil, yaml, torch
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from ga_search.modehb.run_search import Evaluator, _NullRun
+from architecture_search.strategies.modehb.run_search import Evaluator, _NullRun
 src, out = Path(sys.argv[1]), Path(sys.argv[2]); dev = sys.argv[sys.argv.index("--device") + 1] if "--device" in sys.argv else "cpu"
 cfg_p = next(p / "config_resolved.yaml" for p in src.parents if (p / "config_resolved.yaml").is_file())
 cfg = yaml.safe_load(cfg_p.read_text()); cfg["device"] = dev

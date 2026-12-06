@@ -5,7 +5,7 @@
 - **SimCLR (v1)** — T. Chen, S. Kornblith, M. Norouzi, G. Hinton. *A Simple Framework for Contrastive Learning of Visual Representations*. ICML 2020. arXiv:2002.05709 (lido em ar5iv.labs.arxiv.org/html/2002.05709).
 - **SimCLRv2** — T. Chen, S. Kornblith, K. Swersky, M. Norouzi, G. Hinton. *Big Self-Supervised Models are Strong Semi-Supervised Learners*. NeurIPS 2020. arXiv:2006.10029 (lido em ar5iv.labs.arxiv.org/html/2006.10029).
 - **Código oficial** — github.com/google-research/simclr (branch `master`), arquivos lidos: `run.py` (flags), `data_util.py` (augmentations), `model.py`, `model_util.py` (projetor, schedule, weight decay), `objective.py` (loss), `lars_optimizer.py`, `tf2/model.py`, `README.md` (comandos CIFAR-10 / ImageNet).
-- **Nossa implementação auditada** — `ga_search/modehb/ssl_trainers.py` (`nt_xent` L52, `AugConfig` L77, `make_views` L88, `_make_projector` L222, `train_global_ssl` L261, `build_opt` L322–336, ramo simclr L375–387), chamada em `ga_search/modehb/run_search.py` L712–717, hiperparâmetros em `ga_search/config/modehb/search_v3_seeded.yaml` L157–165.
+- **Nossa implementação auditada** — `architecture_search/strategies/modehb/ssl_trainers.py` (`nt_xent` L52, `AugConfig` L77, `make_views` L88, `_make_projector` L222, `train_global_ssl` L261, `build_opt` L322–336, ramo simclr L375–387), chamada em `architecture_search/strategies/modehb/run_search.py` L712–717, hiperparâmetros em `experiments/architecture_search/search_spaces/modehb/search_v3_seeded.yaml` L157–165.
 
 Convenção: "§" = seção do artigo; "Tab."/"Fig." = tabela/figura; "App." = apêndice; arquivos de código com nome do arquivo.
 

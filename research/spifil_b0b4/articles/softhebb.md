@@ -1,7 +1,7 @@
 # SoftHebb — regras de implementação fiéis ao artigo
 
 > Fontes lidas (17/11/2026): paper arXiv:2209.11883 (ar5iv); código oficial github.com/NeuromorphicComputing/SoftHebb (`hebbconv.py`, `presets.json`, `README.md`).
-> Código comparado: `ga_search/modehb/softhebb.py` (`soft_wta`, `softhebb_update`, `fit_softhebb`); chamada em `ga_search/modehb/run_search.py` L933–939; defaults em run_search.py L67 (`softhebb=dict(epochs=1, lr=0.01, temperature=1.0)`).
+> Código comparado: `architecture_search/strategies/modehb/softhebb.py` (`soft_wta`, `softhebb_update`, `fit_softhebb`); chamada em `architecture_search/strategies/modehb/run_search.py` L933–939; defaults em run_search.py L67 (`softhebb=dict(epochs=1, lr=0.01, temperature=1.0)`).
 > Atenção: `MISSION.md` cita arXiv:2107.05747 (Moraitis et al. 2022, a regra original em MLP). Este documento segue o pedido: Journé et al., ICLR 2023 (arXiv:2209.11883), a versão convolucional profunda.
 
 ---
@@ -76,7 +76,7 @@ Protocolo
 | Ordem do bloco | BN → conv → pool → act | `ConvBlock`: conv → norm → act → pool (ops_norm_act L452–455) | Braço fiel: `BN(affine=False) → conv → pool → Triangle`; registrar como variante |
 | Ativação | Triangle p = 0.7/1.4/1 | gene `activation` (relu, gelu, …); `input_triangle=False` | Braço fiel: activation = triangle(p por camada) |
 | Nº de atualizações | ~5000 (bs 10, 1 época, 50k imgs) | 1 época com `batch_size` 32–64 (run_search L62/L132) em treinos de parasitas pequenos ⇒ dezenas de passos | `epochs = ceil(5000·10 / N_train)` com bs 10 (ou alvo de atualizações fixo); logar `softhebb/steps` |
-| Init / raio | normal com R > 2.5 | **SPiFiL**: normas por filtro 0.36–1.19, média 0.54 (medido, `flim/spifil.py` L930–932) ⇒ η ∝ |r − 1|^0.5 ≈ 0.68 na média, mas ≈ 0 para filtros perto de 1 (esses ficam congelados) | Ver Adaptação: normalizar direção SPiFiL e fixar raio R (ex.: 3) antes do SoftHebb |
+| Init / raio | normal com R > 2.5 | **SPiFiL**: normas por filtro 0.36–1.19, média 0.54 (medido, `architectures/spifil/spifil.py` L930–932) ⇒ η ∝ |r − 1|^0.5 ≈ 0.68 na média, mas ≈ 0 para filtros perto de 1 (esses ficam congelados) | Ver Adaptação: normalizar direção SPiFiL e fixar raio R (ex.: 3) antes do SoftHebb |
 | Bias | conv sem bias | SPiFiL traz bias = −(K·μ_patch); SoftHebb ignora o bias (L89–90) e muda K ⇒ bias inconsistente após a regra | Recalcular bias = −(K_novo·μ_patch) a partir das médias dos patches SPiFiL, ou zerar o bias e confiar no BN de entrada (fiel) |
 | Largura | 96 → 384 → 1536 (f_w = 4) | larguras do genoma (frequentemente 16–128) | Competição WTA com poucos neurônios é outro regime: registrar largura e, no braço fiel, usar f_w = 4 quando o orçamento Bk permitir |
 | Sequencial | camada treinada e congelada antes da próxima | `fit_softhebb` por camada com prefixo congelado (`input_transform=prefix`) | Fiel |
@@ -94,5 +94,5 @@ Protocolo do repo (softhebb.py L28–35): SPiFiL → SoftHebb → AE local, sequ
 2. **Entrada standardizada:** BN(affine=False) antes da conv, no aprendizado e no forward (Sec. 4). SPiFiL também z-scoreia patches, então o BN de entrada é coerente com o SPiFiL.
 3. **Bias:** após o SoftHebb, recomputar b_k = −w_k·μ_patch_k (regra SPiFiL) ou b = 0 com BN de entrada (fiel ao paper, preset `b0`). Escolher um e registrar.
 4. **Hiperparâmetros por profundidade:** τ = 1 / 1.54 / 4 e η = 0.08 / 0.005 / 0.01 para camadas 1 / 2 / ≥3; q = 0.5; bs 10; ~5000 atualizações.
-5. **Escala de volta:** o SoftHebb termina com ‖w‖ ≈ 1; se a camada seguinte/AE esperava a escala SPiFiL, reescalar para a norma original filtro a filtro (como o `random_layer` faz, `flim/spifil.py` L930–940) — só a direção muda.
+5. **Escala de volta:** o SoftHebb termina com ‖w‖ ≈ 1; se a camada seguinte/AE esperava a escala SPiFiL, reescalar para a norma original filtro a filtro (como o `random_layer` faz, `architectures/spifil/spifil.py` L930–940) — só a direção muda.
 6. **Medições obrigatórias:** antes/depois do SoftHebb: cos(w_SPiFiL, w_SoftHebb) por filtro, `winner_entropy`, `dead_fraction`, κ de validação com a SVM original (C = 100). Ablação: SPiFiL × SPiFiL+SoftHebb × aleatório(R)+SoftHebb (o braço do paper).

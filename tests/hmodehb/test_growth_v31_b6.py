@@ -12,7 +12,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
 
 
 def test_kappa_np_equals_core_metrics():
@@ -48,7 +48,7 @@ def test_decide_with_bootstrap():
 
 
 def test_svm_fitness_return_pred_same_kappa():
-    from ga_search.modehb.supervised_fitness import svm_fitness
+    from architecture_search.metrics.svm_fitness import svm_fitness
     rng = np.random.default_rng(2)
     X, y = rng.normal(size=(60, 8)), rng.integers(0, 3, 60)
     a = svm_fitness(X[:40], y[:40], X[40:], y[40:], C=100.0, scaler="none", kappa_weight=1.0, max_train=None)

@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
-from ga_search.modehb.supervised_fitness import svm_fitness  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.metrics.svm_fitness import svm_fitness  # noqa: E402
 
 
 class _FakeEv:

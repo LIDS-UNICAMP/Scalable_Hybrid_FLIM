@@ -91,7 +91,7 @@ def main():
 
     # teste (ORIG/COV) — só leitura posterior, nunca seleção
     tests = []
-    for f in [ROOT / "ga_search/modehb/reports/test_svm_C100.jsonl", BUNDLE / "reports/test_svm_C100.jsonl"]:
+    for f in [ROOT / "architecture_search/strategies/modehb/reports/test_svm_C100.jsonl", BUNDLE / "reports/test_svm_C100.jsonl"]:
         for line in open(f):
             if not line.strip():
                 continue

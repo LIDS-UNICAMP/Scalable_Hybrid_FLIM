@@ -1,0 +1,13 @@
+# PNAS-CS (regua v3) — execucao real na GPU 2.
+#   python -m infrastructure.ray.launch experiments/architecture_search/launch/pnas_cs.yaml
+yaml_s: [_base/athena.yaml, _base/gpu2.yaml]
+name: pnas_cs
+
+runner_args:
+  entry: architecture_search.strategies.pnas_cs.run
+  config: experiments/architecture_search/search_spaces/modehb/pnas_cs.yaml
+  datasets: [remote_sensing]
+  seed: 42
+
+output:
+  work_dir: artifacts/pnas_cs/{dataset}/state/seed42   # = o default do GA (retoma o que ja existe)

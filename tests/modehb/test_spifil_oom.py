@@ -4,8 +4,8 @@ import pytest
 import torch
 from torch import nn
 
-from ga_search.modehb import spifil_oom as O
-from ga_search.modehb import spifil_ops as so
+from architecture_search.strategies.modehb import spifil_oom as O
+from architecture_search.strategies.modehb import spifil_ops as so
 
 SIZE = 32
 CFG = {"device": "cpu", "image_size": SIZE, "n_superpixels": 30, "impurities": True}

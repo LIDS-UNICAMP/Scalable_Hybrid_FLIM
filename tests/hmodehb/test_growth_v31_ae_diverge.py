@@ -20,10 +20,10 @@ from torch.utils.data import DataLoader, TensorDataset
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.backbones import build as BB  # noqa: E402
-from ga_search.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
-from ga_search.modehb.local_ae import train_local_ae  # noqa: E402
+from architectures.backbones import build as BB  # noqa: E402
+from architectures.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.strategies.modehb.local_ae import train_local_ae  # noqa: E402
 
 SYN = ["data.synthetic=true", "data.image_size=32", "data.synthetic_train_samples=16", "data.synthetic_val_samples=12",
        "data.batch_size=4", "data.num_workers=0", "data.ram_cache=true", "train.max_steps_per_epoch=2",
@@ -70,7 +70,7 @@ def test_defaults_and_guard_observe_only_bitwise():
 
 
 def test_guard_verdict_ratio_and_trend_not_absolute():
-    from ga_search.modehb.local_ae import ae_guard_verdict as V
+    from architecture_search.strategies.modehb.local_ae import ae_guard_verdict as V
     # athena superpixels_prune: começa alto e cai (escala) -> ok
     assert V([10.85, 8.0, 6.1, 5.0], None, 10.85, 1.0, False)[0] is False
     assert V([4.1, 3.6, 3.4, 3.28], 7.5, 10.85, 1.0, True)[0] is False

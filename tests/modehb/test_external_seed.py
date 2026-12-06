@@ -1,4 +1,4 @@
-"""External pretrained seed (ga_search/modehb/external_seed.py): converter equality, function-preserving
+"""External pretrained seed (architecture_search/strategies/modehb/external_seed.py): converter equality, function-preserving
 growth, per-element protection, MO-DEHB seed injection, LEMONADE inheritance, missing-file fallback and
 neutrality (seed off = the exact genome sequence of before the patch)."""
 import functools
@@ -17,15 +17,15 @@ import torch
 import yaml
 from torch import nn
 
-from ga_search.modehb import external_seed as ES
-from ga_search.modehb import lemonade as LM
-from ga_search.modehb import modehb as M
-from ga_search.modehb import run_search as RS
-from ga_search.modehb import strata as S
-from ga_search.modehb.init import repair_for_spifil
+from architecture_search.strategies.modehb import external_seed as ES
+from architecture_search.strategies.lemonade import lemonade as LM
+from architecture_search.strategies.modehb import modehb as M
+from architecture_search.strategies.modehb import run_search as RS
+from architecture_search.strategies.modehb import strata as S
+from architecture_search.strategies.modehb.init import repair_for_spifil
 
 ROOT = Path(__file__).resolve().parents[2]
-CFG_DIR = ROOT / "ga_search" / "config" / "modehb"
+CFG_DIR = ROOT / "experiments" / "architecture_search" / "search_spaces" / "modehb"
 REAL = ROOT / "artifacts" / "external_ssl_pequeno" / "remote_sensing_split1_pct100"
 DISCOVERY = Path("/dados/home/moliveira/Scalable_Hybrid_FLIM_discovery")
 SPIFIL_REPAIR = functools.partial(repair_for_spifil, spifil_ops=True)
@@ -63,7 +63,7 @@ def _flim_files(tmp, widths=(4, 6, 8), pools=("max_pool", "none", "none"), extra
 
 
 def _their_encoder(arch_json, ckpt):
-    """Re-implementation of discovery ``flim.arch.build_encoder_from_arch`` + the LeJEPA state dict."""
+    """Re-implementation of discovery ``architectures.spifil.arch.build_encoder_from_arch`` + the LeJEPA state dict."""
     arch = json.loads(Path(arch_json).read_text())
     sd = torch.load(ckpt, map_location="cpu", weights_only=False)["state_dict"]
     blocks, cin = [], 3
@@ -130,7 +130,7 @@ def test_converter_equals_real_encoder():
 DISCOVERY_SCRIPT = r'''
 import os, sys, numpy as np, torch
 sys.path.insert(0, os.getcwd())
-from flim.build import build
+from architectures.spifil.build import build
 arch, l0, ckpt, xin, out = sys.argv[1:6]
 enc = build(arch, "flim", l0)
 sd = torch.load(ckpt, map_location="cpu", weights_only=False)["state_dict"]
@@ -151,7 +151,7 @@ np.savez(out, *feats)
                     or not (REAL / "lejepa" / "checkpoints" / "best_kappa.ckpt").exists(),
                     reason="discovery repo / external encoder not available")
 def test_converter_equals_discovery_code(tmp_path):
-    """Their ORIGINAL code (discovery flim.build + LeJEPA state dict), run in a subprocess."""
+    """Their ORIGINAL code (discovery architectures.spifil.build + LeJEPA state dict), run in a subprocess."""
     x = torch.rand(2, 3, 224, 224, generator=torch.Generator().manual_seed(1))
     np.save(tmp_path / "x.npy", x.numpy())
     (tmp_path / "ref.py").write_text(DISCOVERY_SCRIPT)
@@ -386,7 +386,7 @@ def test_seeded_search_runs_seeds_promotions_and_de(tmp_path, real_like):
 # ---------------------------------------------------------------- 5. LEMONADE inherits from the external parent
 def test_lemonade_descendants_inherit_from_external_seed(tmp_path, real_like):
     ev = _Eval()
-    s = M.MODEHB(_cfg(real_like, lemonade=True), ev, tmp_path / "l", spifil_repair=SPIFIL_REPAIR)
+    s = LM.LemonadeSearch(_cfg(real_like, lemonade=True), ev, tmp_path / "l", spifil_repair=SPIFIL_REPAIR)
     pop = s._initial()
     kids = [g for g in pop if M.arch_hash(g) in s._lineage]
     assert len(kids) == 6 and all(s._lineage[M.arch_hash(k)][0].get("external") for k in kids)
@@ -409,7 +409,7 @@ def test_lemonade_without_function_preserving_unchanged(tmp_path, real_like):
     cfg = _cfg(real_like, lemonade=True)
     cfg["lemonade"]["function_preserving"] = False
     ev = _Eval()
-    M.MODEHB(cfg, ev, tmp_path / "l", spifil_repair=SPIFIL_REPAIR).run()
+    LM.LemonadeSearch(cfg, ev, tmp_path / "l", spifil_repair=SPIFIL_REPAIR).run()
     inh = [ctx["inherit"] for _, _, ctx in ev.ctxs if "inherit" in ctx]
     assert inh and all("layer_map" not in i for i in inh)
 
@@ -501,7 +501,7 @@ class _DS(torch.utils.data.Dataset):
 
 
 def _evaluator(tmp_path, monkeypatch):
-    import ga_search.progressive_data as PD
+    import architecture_search.strategies.progressive_nas.progressive_data as PD
 
     def fake(cfg, out):
         tr, va = _DS(12), _DS(6, off=100)
@@ -518,8 +518,8 @@ def _evaluator(tmp_path, monkeypatch):
 
 
 def test_evaluator_grow_fp_masks_ae_and_protection(tmp_path, monkeypatch, ext):
-    from ga_search.modehb import local_ae
-    from ga_search.modehb.ssl_trainers import train_global_ssl
+    from architecture_search.strategies.modehb import local_ae
+    from architecture_search.strategies.modehb.ssl_trainers import train_global_ssl
     ec, info = ext
     ev = _evaluator(tmp_path, monkeypatch)
     ev.cfg["search"]["external_seed"] = info
@@ -543,7 +543,7 @@ def test_evaluator_grow_fp_masks_ae_and_protection(tmp_path, monkeypatch, ext):
         assert torch.equal(enc[i].conv.bias[:pb.conv.out_channels], pb.conv.bias)
     assert "3.conv.weight" not in masks                                       # identity layer: all new
     before = {n: p.detach().clone() for n, p in enc.named_parameters()}
-    from ga_search.modehb.pooling_head import EmbeddingHead
+    from architecture_search.strategies.modehb.pooling_head import EmbeddingHead
     head = EmbeddingHead(enc[-1].conv.out_channels, 1280, "gap")
     with ES.ElementProtect(enc, masks, 0.0):
         train_global_ssl(enc, head, ev.train_loader, "lejepa", "sigreg", 1, 1e-3, 1e-3, ["3."], "cpu")
@@ -557,8 +557,8 @@ def test_evaluator_grow_fp_masks_ae_and_protection(tmp_path, monkeypatch, ext):
 def test_evaluator_grow_fp_stops_at_incompatible_layer(tmp_path, monkeypatch, ext):
     """A layer whose genes changed (e.g. residual added on an imported layer) and every later one go
     through the normal SPiFiL path (fresh, free); the previous ones are inherited."""
-    from ga_search.modehb import init as I
-    from ga_search.modehb import local_ae
+    from architecture_search.strategies.modehb import init as I
+    from architecture_search.strategies.modehb import local_ae
     ec, info = ext
     ev = _evaluator(tmp_path, monkeypatch)
     fitted = []

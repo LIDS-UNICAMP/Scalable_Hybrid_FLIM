@@ -38,7 +38,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO))
 
-from ga_search.modehb import fixed_attention as FA  # noqa: E402
+from architecture_search.strategies.modehb import fixed_attention as FA  # noqa: E402
 
 TTA_GEOMETRY = {"flowers": "flip_scale", "food101": "flip_scale"}   # demais: rot_flip
 
@@ -85,8 +85,8 @@ def env_info(device: torch.device) -> dict:
 
 
 def _data(ckpt: Path, split: str, num_workers: int, cache: Path):
-    from ga_search.progressive_data import load_data
-    from ga_search.modehb.svm_on_demand import _test_loader
+    from architecture_search.strategies.progressive_nas.progressive_data import load_data
+    from architecture_search.strategies.modehb.svm_on_demand import _test_loader
     state = ckpt.parents[3]                       # .../state/seed42
     cfg = yaml.safe_load((state / "config_resolved.yaml").read_text())
     d = {k: v for k, v in cfg["data"].items() if k not in ("ram_cache", "val_max_samples", "drop_last")}
@@ -113,7 +113,7 @@ def _tensors(loader, idx=None):
 def _svm_train_idx(loader, cfg, override):
     """Mesmo subconjunto ESTRATIFICADO do treino que a fitness da busca usa
     (``run_search._stratified_indices``, max_train da config, seed da busca)."""
-    from ga_search.modehb.run_search import _stratified_indices
+    from architecture_search.strategies.modehb.run_search import _stratified_indices
     ys = np.asarray([int(s.label) for s in loader.dataset.samples])
     mx = override if override is not None else int(
         ((cfg.get("eval") or {}).get("svm_fitness") or {}).get("max_train", 10000))

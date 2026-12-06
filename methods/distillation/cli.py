@@ -155,8 +155,8 @@ def resolve_student(args: "argparse.Namespace", module_name: str) -> dict:
     if spec["module"] != module_name:
         raise SystemExit(
             f"[student] --{flag} e o student de {spec['params']:,} params e roda em "
-            f"src.modules.{spec['module']}, mas voce invocou src.modules.{module_name}.\n"
-            f"           use: python -m src.modules.{spec['module']} ... --{flag}")
+            f"methods.distillation.{spec['module']}, mas voce invocou methods.distillation.{module_name}.\n"
+            f"           use: python -m methods.distillation.{spec['module']} ... --{flag}")
     return {"proj_kernel": spec["proj_kernel"]} if spec["proj_kernel"] else {}
 
 

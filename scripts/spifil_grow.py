@@ -153,14 +153,12 @@ from spifil.superpixels.centers import Medoids
 from spifil.superpixels.slic import SLIC
 from spifil.types import Seeds
 
-from config import get_single_parasite_paths
-from src.data_modules.datasets.dataset import ift_lab_loader
-from src.data_modules.datasets.lejepa_dataset import _build_test
-from src.models.models import get_actual_channels_from_weights, parse_architecture
-from src.modules.autoencoder_flim_module import (
-    AutoEncoderFlimModule,
-    _dataset_short_to_parasite_name,
-)
+from core.dataset_paths import get_single_parasite_paths
+from core.data.loaders import ift_lab_loader
+from core.data.transforms import build_test as _build_test
+from architectures.spifil.arch import get_actual_channels_from_weights, parse_architecture
+from core.constants import PARASITE_NAME
+from methods.autoencoder.autoencoder_flim_module import AutoEncoderFlimModule
 
 # Uma imagem por classe, por split, por dataset — os ids publicados no artigo do
 # SPiFiL. Vive num JSON no repositorio para o caminho de crescimento nao depender
@@ -333,7 +331,7 @@ def train_samples(dataset: str, split: int, percentage: int, n_images: int,
     do artigo nao e opcao: so 3 dos 48 caem no treino de 5% (23 no de 50%), e
     puxa-los para dentro quebraria a escassez que o percentual define.
     """
-    parasite = _dataset_short_to_parasite_name(dataset)
+    parasite = PARASITE_NAME[dataset]
     info = get_single_parasite_paths(parasite, split, percentage)[0]
     names = set(json.loads(Path(info["split_json"]).read_text())["train"])
 

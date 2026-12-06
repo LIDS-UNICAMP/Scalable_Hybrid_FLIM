@@ -1070,5 +1070,5 @@
    ]
   }
  },
- "note": "fitness_kappa (val GA) = SVM sobre a leitura da busca (eval.svm_fitness: readout cov_head k=64, StandardScaler, C=100 nas buscas atuais; C=0.1 e kappa_weight 0.75 nas *_C01_final), NAO o GAP oficial. Buscas seeded (artifacts/modehb_seeded, modehb_lemonade_seeded) nao existem na Jaci em 17/11 21h."
+ "note": "fitness_kappa (val GA) = SVM sobre a leitura da busca (evaluation.svm_fitness: readout cov_head k=64, StandardScaler, C=100 nas buscas atuais; C=0.1 e kappa_weight 0.75 nas *_C01_final), NAO o GAP oficial. Buscas seeded (artifacts/modehb_seeded, modehb_lemonade_seeded) nao existem na Jaci em 17/11 21h."
 }

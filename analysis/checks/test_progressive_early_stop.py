@@ -3,9 +3,9 @@ import json,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 import torch
-from ga_search.progressive import run_config,read_config
+from architecture_search.strategies.progressive_nas.progressive import run_config,read_config
 from methods.autoencoder.progressive import ProgressiveTrainer
-CONFIG=Path(__file__).resolve().parents[2]/'ga_search/config/progressive_nas_synthetic.yaml'
+CONFIG=Path(__file__).resolve().parents[2]/'experiments/architecture_search/search_spaces/progressive_nas_synthetic.yaml'
 
 class EarlyStopTests(unittest.TestCase):
  def setup_config(self,root):
@@ -24,7 +24,7 @@ class EarlyStopTests(unittest.TestCase):
     if calls==3:raise KeyboardInterrupt()
     return original(trainer,loader)
    metrics=dict(status='ok',J=.5,dbi=1.,dbi_norm=.5,hoyer_mean=.5,coverage=1.,dbcv=None)
-   with patch('ga_search.progressive.evaluate_embeddings',return_value=metrics):
+   with patch('architecture_search.strategies.progressive_nas.progressive.evaluate_embeddings',return_value=metrics):
     with patch.object(ProgressiveTrainer,'train_epoch',interrupt):
      with self.assertRaises(KeyboardInterrupt):run_config(CONFIG,overrides=cfg)
     last=next(Path(cfg['output_dir']).glob('individuals/*/last.ckpt'))
@@ -41,7 +41,7 @@ class EarlyStopTests(unittest.TestCase):
    with self.assertRaises(ValueError):read_config(CONFIG,{'training_patience':value})
   with tempfile.TemporaryDirectory(dir='/tmp') as temp:
    cfg=self.setup_config(Path(temp)/'run')
-   with patch('ga_search.progressive.evaluate_embeddings',return_value=dict(status='invalid',J=1e12,coverage=.1,reason='fixture')):
+   with patch('architecture_search.strategies.progressive_nas.progressive.evaluate_embeddings',return_value=dict(status='invalid',J=1e12,coverage=.1,reason='fixture')):
     run_config(CONFIG,overrides=cfg)
    history=json.load(open(next(Path(cfg['output_dir']).glob('individuals/*/history.json'))))
    self.assertEqual(len(history),4)

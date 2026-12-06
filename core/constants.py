@@ -22,7 +22,7 @@ Constantes globais do projeto: os nomes consumidos por 2+ pacotes de topo.
 Fase 1 do refactor estrutural. Tudo aqui foi MOVIDO (copiado) das quatro fontes
 historicas, sem apagar a origem e sem religar consumidor nenhum:
 
-    config.py                    -> registry de caminhos de dataset
+    core/dataset_paths.py                    -> registry de caminhos de dataset
     scripts/constants.py         -> grade experimental, caminhos, pesos FLIM
     src/evaluate/constants.py    -> tamanho de entrada e classes por dataset
     src/utils/constant.py        -> (orfao, nada veio de la)
@@ -30,7 +30,7 @@ historicas, sem apagar a origem e sem religar consumidor nenhum:
 Cada bloco abaixo cita a origem em file:line. Valores e nomes sao os mesmos da
 origem; as unicas excecoes, todas deliberadas e registradas no relatorio:
 
-  * o registry-dict de config.py:64 entra aqui como DATASET_REGISTRY, porque
+  * o registry-dict de core/dataset_paths.py:64 entra aqui como DATASET_REGISTRY, porque
     DATASETS ja e o nome da lista curta de scripts/constants.py:81;
   * FLIM_ARCH_BASE e FLIM_WEIGHTS_BASE eram compreensoes sobre ARCH_TAG e
     _FLIM_SUFFIX, que NAO sao globais e ficaram na origem; aqui viraram dicts
@@ -47,7 +47,7 @@ from pathlib import Path
 
 # --- Raiz do repositorio ----------------------------------------------------
 
-# Origem: scripts/constants.py:76 (e config.py:52, la privado como
+# Origem: scripts/constants.py:76 (e core/dataset_paths.py:52, la privado como
 # _PROJECT_ROOT). Sao dois computos diferentes para o mesmo valor; aqui vira um
 # so. core/constants.py -> core -> raiz, mesma profundidade de scripts/.
 PROJECT_ROOT: str = str(Path(__file__).resolve().parents[1])
@@ -76,8 +76,8 @@ DATASET_NUM_CLASSES: dict[str, int] = {
     "parasito": 9,
 }
 
-# Registry de caminhos de dataset. Origem: config.py:64, onde o nome era
-# DATASETS e os caminhos saiam do helper _abs (config.py:55). Renomeado para
+# Registry de caminhos de dataset. Origem: core/dataset_paths.py:64, onde o nome era
+# DATASETS e os caminhos saiam do helper _abs (core/dataset_paths.py:55). Renomeado para
 # DATASET_REGISTRY por anti-shadowing: convive com a lista DATASETS acima.
 DATASET_REGISTRY: dict[str, dict[str, str]] = {
     "to_modules": {
@@ -134,7 +134,7 @@ IMAGE_SIZE: int = 200
 
 # Origem: scripts/constants.py:129 (la era CONFIGS_DIR / "default.yaml";
 # CONFIGS_DIR:126 nao e global e ficou na origem).
-DEFAULT_CONFIG_YAML: str = str(_ROOT / "configs/default.yaml")
+DEFAULT_CONFIG_YAML: str = str(_ROOT / "experiments/training/lightning/default.yaml")
 
 # Origem: scripts/constants.py:141 (la era ARTIFACTS_DIR / "distillation";
 # ARTIFACTS_DIR:125 nao e global e ficou na origem).

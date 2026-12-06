@@ -11,7 +11,7 @@ from PIL import Image
 import torch
 from torch import nn
 
-from flim.progressive import fit_new_block, InfeasibleCandidate
+from architecture_growth.strategies.progressive import fit_new_block, InfeasibleCandidate
 from spifil.data import Sample
 
 
@@ -73,7 +73,7 @@ import json, sys, torch
 from pathlib import Path
 from torch import nn
 from spifil.data import Sample
-from flim.progressive import fit_new_block
+from architecture_growth.strategies.progressive import fit_new_block
 data = json.loads(sys.argv[1])
 samples = [Sample(s['name'], Path(s['image_path']), Path(s['mask_path']), s['label']) for s in data['samples']]
 assert not torch.cuda.is_initialized(), 'regression requires a fresh CUDA process'

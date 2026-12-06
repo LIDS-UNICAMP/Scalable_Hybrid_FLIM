@@ -1,4 +1,4 @@
-nv# ╔══════════════════════════════════════════════════════════════════════════════════════╗
+# ╔══════════════════════════════════════════════════════════════════════════════════════╗
 # ║  ⠀⠀⠀⠀⣠⠶⡒⠒⢬⡲⣮⠂⣆⣀⠀⠀⠀⠀⠀⠀⢀⣤⣴⣦⣤⡀⠀⠀⠀⠀   MATEUS OLIVEIRA                        ║
 # ║  ⠀⠀⠀⣀⣥⠠⣿⠆⠐⣻⣾⣿⣿⢷⡄⠀⠀⠀⠀⢠⡿⠋⠉⠉⠙⢿⡄⠀⠀⠀   m203656@dac.unicamp.edu.br             ║
 # ║  ⠀⠀⢘⡵⢋⠄⡙⠒⣤⣄⣉⠙⣿⣗⠑⡄⠀⠀⠀⠘⡇⠀⠀⠀⠀⠈⡇⠀⠀⠀   UNICAMP — Universidade Estadual de     ║
@@ -18,7 +18,7 @@ nv# ╔════════════════════════�
 
 """organize_raw_dataset.py — Le o YAML, padroniza cada dataset e gera os splits.
 
-    python tools/organize_raw_dataset.py -c configs/organize_datasets.yaml
+    python tools/organize_raw_dataset.py -c experiments/training/lightning/organize_datasets.yaml
 """
 
 import argparse

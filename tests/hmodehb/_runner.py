@@ -21,9 +21,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _helpers as H  # noqa: E402
 
-from ga_search.hmodehb import integrity as I  # noqa: E402
-from ga_search.hmodehb import hsearch as HS  # noqa: E402
-from ga_search.hmodehb import run_hsearch as R  # noqa: E402
+from architecture_search.strategies.hmodehb import integrity as I  # noqa: E402
+from architecture_search.strategies.hmodehb import hsearch as HS  # noqa: E402
+from architecture_search.strategies.hmodehb import run_hsearch as R  # noqa: E402
 
 REAL_OV = ["data.synthetic=true", "data.image_size=32", "data.synthetic_train_samples=16",
            "data.synthetic_val_samples=12", "data.batch_size=4", "data.num_workers=0", "data.ram_cache=true",
@@ -71,7 +71,7 @@ def main():
     HS.HMODEHB._save = save
 
     if a.real:
-        from ga_search.hmodehb.hevaluate import HEvaluator
+        from architecture_search.strategies.hmodehb.hevaluate import HEvaluator
         cfg = real_cfg(out, a.set)
         ev = HEvaluator(cfg, out)
         cfg["search"]["spifil_pool_sizes"] = [len(v) for _, v in sorted(ev.spifil_pool.items())]

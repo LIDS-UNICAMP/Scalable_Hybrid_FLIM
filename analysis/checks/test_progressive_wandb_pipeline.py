@@ -17,11 +17,11 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from ga_search.progressive import (ExperimentLoggingError, ProgressiveExperiment,
+from architecture_search.strategies.progressive_nas.progressive import (ExperimentLoggingError, ProgressiveExperiment,
                                    file_digest, read_config, run_config)
 
 
-CONFIG = Path(__file__).resolve().parents[2] / "ga_search/config/progressive_nas_synthetic.yaml"
+CONFIG = Path(__file__).resolve().parents[2] / "experiments/architecture_search/search_spaces/progressive_nas_synthetic.yaml"
 
 
 class WandbPipelineTests(unittest.TestCase):

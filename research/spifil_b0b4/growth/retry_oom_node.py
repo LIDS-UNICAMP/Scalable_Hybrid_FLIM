@@ -18,7 +18,7 @@
 """Avaliação avulsa de UM nó da cadeia de crescimento que morreu por OOM de contenção (failed, reason "oom",
 sem checkpoint), sem reabrir a geração.
 
-* Usa o código do clone DONO do --out (o primeiro ancestral com ga_search/hmodehb/growth_chain.py).
+* Usa o código do clone DONO do --out (o primeiro ancestral com architecture_search/strategies/hmodehb/growth_chain.py).
 * Refaz o nó pelo próprio GrowthChain._job (mesma cand_key, ops, theta, genes, fid, pai e fitness_sig): a
   cand_key é recalculada do estado e tem de bater com a gravada, senão aborta.
 * Arquiva o result.json antigo (result.json.oom_<ts>) e grava o novo no lugar, com retry_of=<ts>. NÃO toca
@@ -80,13 +80,13 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     out = Path(os.path.abspath(a.out))     # sem resolve(): growth_v3/code/artifacts é symlink para growth/code
-    root = next((p for p in out.parents if (p / "ga_search/hmodehb/growth_chain.py").is_file()), None)
+    root = next((p for p in out.parents if (p / "architecture_search/strategies/hmodehb/growth_chain.py").is_file()), None)
     if root is None:
-        sys.exit(f"nenhum clone com ga_search/hmodehb/growth_chain.py acima de {out}")
+        sys.exit(f"nenhum clone com architecture_search/strategies/hmodehb/growth_chain.py acima de {out}")
     os.chdir(root)                         # checkpoints e output_dir do estado são relativos ao clone
     sys.path.insert(0, str(root))          # o código do clone dono do --out, não o deste arquivo
-    from ga_search.hmodehb import growth_chain as G
-    from ga_search.hmodehb import integrity as I
+    from architecture_search.strategies.hmodehb import growth_chain as G
+    from architecture_search.strategies.hmodehb import integrity as I
     gc = Path(G.__file__)                  # versão do código que treina o nó (pode diferir da dos irmãos)
     code_version = {"growth_chain_md5": hashlib.md5(gc.read_bytes()).hexdigest(), "path": str(gc),
                     "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(gc.stat().st_mtime))}

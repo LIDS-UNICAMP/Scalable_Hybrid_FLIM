@@ -1,6 +1,6 @@
 # VICReg (e VICRegL): regras de implementação fiéis ao artigo e ao código oficial
 
-> Escopo: como implementar VICReg dentro de `ga_search/modehb/ssl_trainers.py::train_global_ssl`, o que é
+> Escopo: como implementar VICReg dentro de `architecture_search/strategies/modehb/ssl_trainers.py::train_global_ssl`, o que é
 > **fiel** ao artigo/código e o que é **adaptação** ao nosso caso (CNN rasa com SPiFiL, 224 px,
 > datasets de 1k a 10k imagens, GPU de 48 GB, batch 64 fixo).
 > Fontes lidas: PDF arXiv:2105.04906v3 (ICLR 2022), PDF arXiv:2210.01571 (VICRegL, NeurIPS 2022),
@@ -109,7 +109,7 @@
 
 ## 5. Divergências e o que falta no nosso código
 
-Arquivo: `ga_search/modehb/ssl_trainers.py` (494 linhas, lido em 17/11/2026).
+Arquivo: `architecture_search/strategies/modehb/ssl_trainers.py` (494 linhas, lido em 17/11/2026).
 
 | # | Onde [N] | Hoje | VICReg oficial | Gravidade |
 |---|---|---|---|---|

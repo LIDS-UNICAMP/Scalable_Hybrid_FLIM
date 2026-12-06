@@ -1,0 +1,16 @@
+# cadeia de crescimento B0->B4 v3 — execucao real na GPU 2.
+#   python -m infrastructure.ray.launch experiments/architecture_search/launch/growth_chain_v3.yaml
+yaml_s: [_base/athena.yaml, _base/gpu2.yaml]
+name: growth_chain_v3
+
+runner_args:
+  entry: architecture_search.strategies.hmodehb.growth_chain
+  config: experiments/architecture_search/search_spaces/hmodehb_b0b4/growth_v3.yaml
+  datasets: [remote_sensing]
+  seed: 42
+
+output:
+  work_dir: artifacts/hmodehb_b0b4/growth_v3/{dataset}   # = o default do GA (retoma o que ja existe)
+
+wandb:
+  enabled: false               # growth_chain forca wandb.enabled=false

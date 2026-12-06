@@ -1,7 +1,7 @@
 """Readouts oficiais (sem redefinir) + leituras por camada.
 
 * GAP = embedding oficial ``head(encoder(x))`` (extract.official_embedding).
-* COV = ``ga_search.modehb.pooling_head.CovReadout`` OFICIAL: PCA k=64 do canal-covariancia
+* COV = ``architecture_search.strategies.modehb.pooling_head.CovReadout`` OFICIAL: PCA k=64 do canal-covariancia
   ajustada SO nos pixels do treino (``fit`` recebe apenas X_train), sqrtm por eigh fp64,
   triangulo superior, signed-sqrt + L2 por grupo, concatenado com o head. O fitness historico
   (svm_on_demand --readout cov_head) usa StandardScaler: o caller registra COV (sem scaler) e
@@ -15,7 +15,7 @@ import torch
 import torch.nn as nn
 from torch import Tensor
 
-from ga_search.modehb.pooling_head import CovReadout
+from architecture_search.strategies.modehb.pooling_head import CovReadout
 
 from .extract import fp32_strict
 

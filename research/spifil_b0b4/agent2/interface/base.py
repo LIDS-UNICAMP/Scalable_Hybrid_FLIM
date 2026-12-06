@@ -25,7 +25,7 @@ I2 chaves e shapes exatos, float32 finito, I3 1 ≤ C_out efetivo ≤ pedido (di
 rótulos, I7 falha determinística → ``InfeasibleCandidate``.
 
 O runner (``run_ablation.py``) chama :meth:`KernelInitializer.init_block`, que tem a MESMA assinatura de
-retorno de ``ga_search.modehb.init.init_block`` (``(block, provenance)``) — por isso os blocos novos
+retorno de ``architecture_search.strategies.modehb.init.init_block`` (``(block, provenance)``) — por isso os blocos novos
 passam pelo AE local, LeJEPA+SIGReg, WiSE e SVM do ``Evaluator`` sem nenhuma mudança na produção.
 Nada em ``ga_search/modehb``, ``flim`` ou na biblioteca SPiFiL é modificado por este módulo.
 """
@@ -53,7 +53,7 @@ LabelPolicy = Literal["supervised", "label_free"]
 WeightDict = dict  # dict[str, Tensor]; chaves = nomes do state_dict de SpifilOpsBlock(effective_spec)
 
 
-from flim.progressive import InfeasibleCandidate  # noqa: E402  (o MODEHB trata como candidato inviável)
+from architectures.spifil.progressive import InfeasibleCandidate  # noqa: E402  (o MODEHB trata como candidato inviável)
 
 
 # ─── tipos ────────────────────────────────────────────────────────────────────
@@ -115,7 +115,7 @@ class InitContext:
 # ─── utilidades de shape / montagem ───────────────────────────────────────────
 
 def _ops_block(spec: dict):
-    from ga_search.modehb.spifil_ops import SpifilOpsBlock
+    from architecture_search.strategies.modehb.spifil_ops import SpifilOpsBlock
     return SpifilOpsBlock(spec, int(spec["in_channels"]))
 
 
@@ -177,7 +177,7 @@ def config_sha256(cfg: Mapping[str, Any]) -> str:
 
 
 def prefix_fingerprint(prefix: Optional[nn.Module]) -> str:
-    from flim.progressive import _fingerprint
+    from architectures.spifil.progressive import _fingerprint
     return _fingerprint(nn.Identity() if prefix is None else prefix)
 
 
@@ -249,10 +249,10 @@ class KernelInitializer:
             context: InitContext) -> tuple[WeightDict, WeightDict, dict]:
         raise NotImplementedError
 
-    # -- usado pelo runner (mesmo retorno de ga_search.modehb.init.init_block)
+    # -- usado pelo runner (mesmo retorno de architecture_search.strategies.modehb.init.init_block)
     def layer_spec(self, genome: dict, layer_idx: int, in_channels: int) -> dict:
         """Camada do genoma → ops spec pedido (reparo do spifil_ops: mesmo vocabulário do gêmeo aleatório)."""
-        from ga_search.modehb.spifil_ops import ops_repair, to_ops_spec
+        from architecture_search.strategies.modehb.spifil_ops import ops_repair, to_ops_spec
         layer = ops_repair({k: v for k, v in genome["layers"][layer_idx].items() if k != "active"})
         repairs = layer.pop("spifil_repairs", [])
         spec = to_ops_spec(layer, int(in_channels))
@@ -329,7 +329,7 @@ def _load_builtin():
     import importlib
     for mod in ("spifil0", "spifil1", "spifil2", "spifil3"):
         try:
-            importlib.import_module(f"ga_search.abstract_init.{mod}")
+            importlib.import_module(f"architecture_search.strategies.abstract_init.{mod}")
         except ModuleNotFoundError as exc:
-            if exc.name != f"ga_search.abstract_init.{mod}":
+            if exc.name != f"architecture_search.strategies.abstract_init.{mod}":
                 raise

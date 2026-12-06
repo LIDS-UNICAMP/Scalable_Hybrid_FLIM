@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 import _helpers as H
-from ga_search.hmodehb import integrity as I
-from ga_search.hmodehb import run_hsearch as R
+from architecture_search.strategies.hmodehb import integrity as I
+from architecture_search.strategies.hmodehb import run_hsearch as R
 
 
 # ---------------------------------------------------------------- config hash / deriva
@@ -122,7 +122,7 @@ def test_adoptable_rules(tmp_path):
 
 # ---------------------------------------------------------------- monitor_report: kind proprio
 def test_monitor_kind_and_sig_no_collision(tmp_path, monkeypatch):
-    from ga_search.modehb import monitor_report as MR
+    from architecture_search.strategies.modehb import monitor_report as MR
     assert "artifacts/hmodehb_b0b4/arm_*" in MR.ROOT_GLOBS
     # legado inalterado
     assert MR._kind("artifacts/modehb_hybrid") == "hybrid"
@@ -158,7 +158,7 @@ def test_controller_id_includes_ruler(monkeypatch):
     assert a != b and a.startswith("hctrl-") and a == R.controller_id(cfg, "aaaa")
     assert R.controller_id(H.search_cfg("B"), "aaaa") != a                    # outro braco, outro dir
     seen = {}
-    from ga_search.modehb import wandb_logger as WL
+    from architecture_search.strategies.modehb import wandb_logger as WL
     monkeypatch.setattr(WL, "ControllerRun", lambda **k: seen.update(k) or "run")
     assert R.hcontroller(cfg, "aaaa") is None                                 # wandb desligado
     cfg["wandb"]["enabled"] = True

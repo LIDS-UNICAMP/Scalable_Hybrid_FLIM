@@ -11,7 +11,7 @@ import torch
 from sklearn.metrics import davies_bouldin_score
 from unittest.mock import patch
 
-from ga_search.progressive_metrics import (
+from architecture_search.strategies.progressive_nas.progressive_metrics import (
     evaluate_embeddings, extract_embeddings, hoyer_sparsity, scalar_fitness,
 )
 
@@ -74,7 +74,7 @@ class MetricsTests(unittest.TestCase):
     def test_noise_excluded_from_dbi_and_coverage(self):
         # Controlled assignments isolate DBI/noise arithmetic; HDBSCAN itself
         # is exercised without mocks in test_real_hdbscan_and_fitness.
-        import ga_search.progressive_metrics as metrics
+        import architecture_search.strategies.progressive_nas.progressive_metrics as metrics
         labels = np.r_[np.zeros(20, dtype=int), np.ones(20, dtype=int), [-1] * 10]
         noisy = np.r_[self.x, np.full((10, 4), 1000)]
         module = "hdbscan.HDBSCAN.fit_predict" if importlib.util.find_spec("hdbscan") else "sklearn.cluster.HDBSCAN.fit_predict"

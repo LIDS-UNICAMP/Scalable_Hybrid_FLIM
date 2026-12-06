@@ -16,8 +16,8 @@
    "retomar": true,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_hybrid_seed43_larvae_seed43",
@@ -34,8 +34,8 @@
    "retomar": false,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_hybrid_coconut_trees_seed42",
@@ -52,8 +52,8 @@
    "retomar": true,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_lemonade_flowers_seed42",
@@ -70,8 +70,8 @@
    "retomar": true,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3_lemonade.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3_lemonade.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_lemonade_coconut_trees_seed42",
@@ -88,8 +88,8 @@
    "retomar": true,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3_lemonade.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3_lemonade.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_hybrid_eggs_seed42",
@@ -106,8 +106,8 @@
    "retomar": true,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_hybrid_eggs_raw_seed42",
@@ -124,8 +124,8 @@
    "retomar": true,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_seeded_coconut_trees_seed42",
@@ -142,8 +142,8 @@
    "retomar": false,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3_seeded.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3_seeded.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_seeded_eggs_seed42",
@@ -160,8 +160,8 @@
    "retomar": false,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3_seeded.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3_seeded.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_seeded_eggs_raw_seed42",
@@ -178,8 +178,8 @@
    "retomar": false,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3_seeded.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3_seeded.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_lemonade_seeded_coconut_trees_seed42",
@@ -196,8 +196,8 @@
    "retomar": false,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3_lemonade_seeded.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3_lemonade_seeded.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   },
   {
    "job_id": "gpu3mig_modehb_lemonade_seeded_flowers_seed42",
@@ -214,8 +214,8 @@
    "retomar": false,
    "preempcao": false,
    "gate": "vaga livre na Jaci (sem preempção dos jobs existentes)",
-   "config": "ga_search/config/modehb/search_v3_lemonade_seeded.yaml",
-   "nota": "no athena rodava com --set eval.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
+   "config": "experiments/architecture_search/search_spaces/modehb/search_v3_lemonade_seeded.yaml",
+   "nota": "no athena rodava com --set evaluation.svm_fitness.cov_eigh_workers=1 (torch 2.2); na Jaci (torch 2.7) pode voltar ao default 8 (bitwise igual). memory_budget/gpu_process_cap do athena: ver comando_original."
   }
  ]
 }

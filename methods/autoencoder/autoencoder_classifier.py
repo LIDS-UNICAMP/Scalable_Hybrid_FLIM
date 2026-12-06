@@ -24,7 +24,7 @@ byte a byte. Duas mudancas, ambas de import e nenhuma de numero:
 
 1. O encoder vem de ``build`` (a unica fronteira de ``flim``) em vez de
    ``Encoder(arch, in_channels)``, e ``in_features`` sai de
-   ``self.encoder.num_features`` (flim/encoder.py:89) — o mesmo valor que
+   ``self.encoder.num_features`` (architectures/spifil/encoder.py:89) — o mesmo valor que
    ``get_channels_from_arch(arch, in_channels)[-1]`` dava antes, sem precisar do
    parser de arch.
 2. A ``MLPHead`` vem de ``core.blocks``. Nao ha copia local: a classe de
@@ -40,7 +40,7 @@ import torch
 import torch.nn as nn
 
 from core.blocks import MLPHead
-from flim import build
+from architectures.spifil import build
 
 
 class AutoEncoderClassifier(nn.Module):

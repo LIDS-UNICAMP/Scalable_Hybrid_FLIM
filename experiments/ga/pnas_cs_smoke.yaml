@@ -1,4 +1,0 @@
-# PNAS-CS (regua v3) — SMOKE em CPU (15 min).
-#   python -m experiments.ray.launch experiments/ga/pnas_cs_smoke.yaml
-yaml_s: [pnas_cs.yaml, _base/smoke_cpu.yaml]
-name: pnas_cs_smoke

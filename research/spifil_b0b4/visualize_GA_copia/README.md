@@ -94,7 +94,7 @@ A seta "melhor nosso" só aponta modelo com params (em aid, o melhor sem params 
 ## K6 — `<base>/ga_curva_pct.png`
 
 κ de **teste** × % do treino, uma figura por base, só na versão melhorada. Estilo dos plots de outubro do Scalable_Hybrid_FLIM
-(`A_reports/october/plots_pct_vs_ijepa/merge_plots/kappa.png`, feito por `src/evaluate/eval_plotter.py` + `configs/eval/plots.yaml`):
+(`A_reports/october/plots_pct_vs_ijepa/merge_plots/kappa.png`, feito por `src/evaluate/eval_plotter.py` + `experiments/training/lightning/eval/plots.yaml`):
 eixo x categórico só com os % presentes (1, 5, 10, 25, 50, 75, 100), fundo cinza-claro com grade, título em negrito,
 eixo y "Cohen's Kappa (κ)", legenda embaixo do gráfico com os parâmetros entre parênteses (ex.: "I-JEPA (1,01B)").
 Ponto = média entre splits (duplicatas de split viram média antes); **barra com tampinha = ± desvio**, só onde há mais de um split.

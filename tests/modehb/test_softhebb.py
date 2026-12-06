@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from ga_search.modehb.softhebb import fit_softhebb, soft_wta, softhebb_update
+from architecture_search.strategies.modehb.softhebb import fit_softhebb, soft_wta, softhebb_update
 
 
 def _data(seed=0, n=40, b=8):

@@ -26,7 +26,7 @@ Usage
 -----
     python scripts/clear_wandb_cache.py
 
-Set WANDB_PROJECT to the W&B project name configured in configs/default.yaml
+Set WANDB_PROJECT to the W&B project name configured in experiments/training/lightning/default.yaml
 (default: "flim-ssl_old").  Add run IDs to WHITELIST to prevent them from being
 deleted even if they are not online.
 """

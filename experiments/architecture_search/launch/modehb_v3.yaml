@@ -1,0 +1,13 @@
+# MO-DEHB v3 (GA+Hyperband, regua v3) — execucao real na GPU 2.
+#   python -m infrastructure.ray.launch experiments/architecture_search/launch/modehb_v3.yaml
+yaml_s: [_base/athena.yaml, _base/gpu2.yaml]
+name: modehb_v3
+
+runner_args:
+  entry: architecture_search.strategies.modehb.run_search
+  config: experiments/architecture_search/search_spaces/modehb/search_v3.yaml
+  datasets: [remote_sensing]
+  seed: 42
+
+output:
+  work_dir: artifacts/modehb/{dataset}/state/seed42   # = o default do GA (retoma o que ja existe)

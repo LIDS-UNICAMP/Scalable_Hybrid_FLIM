@@ -22,7 +22,7 @@ for f in files:
         else:
             heads[i].add(r.get("head")); md5h[r.get("md5")].add(r.get("head"))
 old = set()
-for l in open("/dados/home/moliveira/Scalable_Hybrid_FLIM/ga_search/modehb/reports/test_svm_C100.jsonl"):
+for l in open("/dados/home/moliveira/Scalable_Hybrid_FLIM/architecture_search/strategies/modehb/reports/test_svm_C100.jsonl"):
     try: r = json.loads(l); old.add((r["run"].rstrip("/").split("/")[-1], r["dataset"], r["cand_id"]))
     except Exception: pass
 # top-20 por base (fonte ga) sobre Jaci U athena (modehb_*), por kval

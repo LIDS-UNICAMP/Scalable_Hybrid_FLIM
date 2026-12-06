@@ -1,7 +1,7 @@
 # growth v3 (EXEMPLO): cadeia B0 -> B4 com cabeça de 2ª ordem fixa na fitness/teste, genes de SSL/DA/whitening/
-# SoftHebb, ops novas e saturação. Use com --growth-config ga_search/config/hmodehb_b0b4/growth_v3.yaml e um --out NOVO
+# SoftHebb, ops novas e saturação. Use com --growth-config experiments/architecture_search/search_spaces/hmodehb_b0b4/growth_v3.yaml e um --out NOVO
 # (fitness_sig nova). Base: growth.yaml (inalterado).
-# Cadeia de crescimento progressivo B0 -> B4 (ga_search/hmodehb/growth_chain.py). Config de CRESCIMENTO;
+# Cadeia de crescimento progressivo B0 -> B4 (architecture_search/strategies/hmodehb/growth_chain.py). Config de CRESCIMENTO;
 # treino/dados/régua vêm do base.yaml do H-MODEHB (fitness v2 ORIG). O hash dos dois vai para o estado.
 n_parents: 4            # pais por faixa (frente de Pareto kappa ORIG-val x FLOPs 2·MAC)
 n_children: 8           # filhos por geração

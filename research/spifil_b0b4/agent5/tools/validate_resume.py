@@ -10,7 +10,7 @@ Checagens (todas só leitura sobre --src; o que precisa escrever vai para um dir
   3. checkpoints dos jobs ok existem; torch.load em CPU (weights_only=False) de ≤5 amostras + TODOS os de
      fidelidade máxima; encoder presente;
   4. configs: yaml vivo da Jaci (search_v3*.yaml + datasets/<base>.yaml) reconstruído com os mesmos --set e
-     comparado com state["config"] (seção search) e config_resolved.yaml (eval/train/data);
+     comparado com state["config"] (seção search) e config_resolved.yaml (evaluation/train/data);
   5. dataset: imagens/split existem; sha256 do split = split_sha256; identidade de dados (hash de TODAS as
      imagens de treino/val, o mesmo do Evaluator) = data_sha256 gravado nos jobs; spifil_pool_sizes iguais;
   6. semente externa (buscas semeadas): arquivos presentes na Jaci; sha do encoder convertido = o do staging;
@@ -58,11 +58,11 @@ import yaml  # noqa: E402
 torch.set_num_threads(2)
 
 KIND_CONFIG = {
-    "modehb_hybrid": "ga_search/config/modehb/search_v3.yaml",
-    "modehb_lemonade": "ga_search/config/modehb/search_v3_lemonade.yaml",
-    "modehb_seeded": "ga_search/config/modehb/search_v3_seeded.yaml",
-    "modehb_lemonade_seeded": "ga_search/config/modehb/search_v3_lemonade_seeded.yaml",
-    "pnas_cs": "ga_search/config/modehb/pnas_cs.yaml",
+    "modehb_hybrid": "experiments/architecture_search/search_spaces/modehb/search_v3.yaml",
+    "modehb_lemonade": "experiments/architecture_search/search_spaces/modehb/search_v3_lemonade.yaml",
+    "modehb_seeded": "experiments/architecture_search/search_spaces/modehb/search_v3_seeded.yaml",
+    "modehb_lemonade_seeded": "experiments/architecture_search/search_spaces/modehb/search_v3_lemonade_seeded.yaml",
+    "pnas_cs": "experiments/architecture_search/search_spaces/modehb/pnas_cs.yaml",
 }
 KIND_ALGO = {"modehb_hybrid": "MO-DEHB hybrid (SPiFiL)", "modehb_lemonade": "LEMONADE",
              "modehb_seeded": "MO-DEHB hybrid SEMEADA (ssl_pequeno_lejepa)",
@@ -320,7 +320,7 @@ def validate(src, kind, base, seed, n_sample=5, do_replay=True, do_data=True, ma
         err(f"config da Jaci para kind={kind} não existe ({cfg_path})")
         R["verdict"] = "BLOQUEADA"
         return R
-    ds_yaml = REPO / f"ga_search/config/modehb/datasets/{base}.yaml"
+    ds_yaml = REPO / f"experiments/architecture_search/search_spaces/modehb/datasets/{base}.yaml"
     if not ds_yaml.exists():
         err(f"dataset yaml ausente na Jaci: {ds_yaml.relative_to(REPO)}")
         R["verdict"] = "BLOQUEADA"
@@ -339,8 +339,8 @@ def validate(src, kind, base, seed, n_sample=5, do_replay=True, do_data=True, ma
                     else f"search.stratified.memory_budget_gb={budget}")
     if cap is not None:
         sets.append(f"gpu_process_cap_gb={cap}")
-    from ga_search.modehb import run_search as RS
-    from ga_search.modehb import modehb as M
+    from architecture_search.strategies.modehb import run_search as RS
+    from architecture_search.strategies.modehb import modehb as M
     cfg = RS.load_config(cfg_path, base, seed, sets)
     cfg["device"] = "cpu"
     R["run_cmd"] = {"config": cfg_path, "dataset": base, "seed": seed, "sets": sets}
@@ -414,7 +414,7 @@ def validate(src, kind, base, seed, n_sample=5, do_replay=True, do_data=True, ma
     pool_sizes = None
     if do_data:
         try:
-            from ga_search.progressive_data import load_data
+            from architecture_search.strategies.progressive_nas.progressive_data import load_data
             d = dict(cfg["data"])
             d.setdefault("seed", int(cfg["seed"]))
             d["num_workers"] = 0
@@ -445,7 +445,7 @@ def validate(src, kind, base, seed, n_sample=5, do_replay=True, do_data=True, ma
         es["arch_exists"] = Path(ec["arch"]).exists()
         es["checkpoint_exists"] = Path(ec["checkpoint"]).exists()
         es["checkpoint_realpath"] = os.path.realpath(ec["checkpoint"])
-        from ga_search.modehb.external_seed import prepare
+        from architecture_search.strategies.modehb.external_seed import prepare
         try:
             prep = prepare(copy.deepcopy(ec), tmp / "state")
             es["sha_jaci"] = prep.get("sha256")
@@ -482,7 +482,7 @@ def validate(src, kind, base, seed, n_sample=5, do_replay=True, do_data=True, ma
 
         spifil_repair = None
         if cfg.get("spifil", {}).get("spifil_ops", False):
-            from ga_search.modehb.init import repair_for_spifil
+            from architecture_search.strategies.modehb.init import repair_for_spifil
             spifil_repair = functools.partial(repair_for_spifil, spifil_ops=True)
         rp = {}
         try:

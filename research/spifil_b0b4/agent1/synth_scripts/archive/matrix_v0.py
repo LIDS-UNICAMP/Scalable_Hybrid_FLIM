@@ -4,7 +4,7 @@ R=[
 ['X00','P0','sem treino','H1;H2;todas','Re-pontuar em ORIG-val os checkpoints existentes para criar a regua oficial de selecao e preencher as lacunas ORIG do seed_registry',
  'ORIG_full-val de: top-10 COV por dataset x faixa B0-B4 (busca C100_kw1) + 64 linhagens f5..f200 + 74 ckpts do B-attn + sementes externas L0/L6',
  'COV-val ja registrado do mesmo checkpoint (pareado); ORIG_sub4000 do E0 do Agente 6 como checagem cruzada',
- 'checkpoint congelado por md5; head(encoder(x)) em eval/no_grad fp32; core.svm.fit_svm C=100 scaler=False; train inteiro; transform igual ao teste',
+ 'checkpoint congelado por md5; head(encoder(x)) em evaluation/no_grad fp32; core.svm.fit_svm C=100 scaler=False; train inteiro; transform igual ao teste',
  'todos os 11 (RS, HAM, Flowers primeiro; eggs/larvae/protozoan pre e raw separados; aid/coconut)','n/a (deterministico; SVM libsvm)','nenhuma (pesos existentes)','ORIG_full-val','COV-val; ORIG_sub4000-val; rank efetivo do embedding',
  'kappa ORIG-val, macro-F1, erank, fit_status, n_iter; predicoes por imagem salvas',
  'Entregavel, nao hipotese: seed_registry ORIG sem lacuna onde houver checkpoint; reportar rho(ORIG-val, COV-val) por dataset. Teste NAO e lido.',

@@ -58,7 +58,7 @@ def parse_marker(stem):
 
 def running_controllers(out_rel):
     """PIDs de run_search (python) que usam o mesmo output_dir."""
-    pat = rf"^[^ ]*python[^ ]* -m ga_search.modehb.run_search .*output_dir={re.escape(out_rel)}( |$)"
+    pat = rf"^[^ ]*python[^ ]* -m architecture_search.strategies.modehb.run_search .*output_dir={re.escape(out_rel)}( |$)"
     return [p for p in sh(f"pgrep -f {shlex.quote(pat)}").split() if p]
 
 
@@ -96,10 +96,10 @@ ulimit -n 65536
 export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 mkdir -p "$(dirname $LOG)"
 for i in 1 2 3 4 5; do
-  if pgrep -f "^[^ ]*python[^ ]* -m ga_search.modehb.run_search .*output_dir=$OUT( |\\$)" >/dev/null; then
+  if pgrep -f "^[^ ]*python[^ ]* -m architecture_search.strategies.modehb.run_search .*output_dir=$OUT( |\\$)" >/dev/null; then
     echo "DUP $NAME: outro run_search já usa $OUT (tentativa $i adiada) $(date)" >> artifacts/migration_from_athena.log; sleep 600; continue
   fi
-  flock -n {lock} {PY} -m ga_search.modehb.run_search --config {run_cmd['config']} --dataset {base} --seed {seed} {sets} >> $LOG 2>&1 && break
+  flock -n {lock} {PY} -m architecture_search.strategies.modehb.run_search --config {run_cmd['config']} --dataset {base} --seed {seed} {sets} >> $LOG 2>&1 && break
   echo "RETRY $NAME tentativa $i rc=$? $(date)" >> artifacts/migration_from_athena.log
   sleep 300
 done
@@ -267,7 +267,7 @@ def one_pass(force=False):
                 cap = rc.get("gpu_process_cap_gb", 14)
             except Exception:
                 bud, cap = 12, 14
-            run_cmd = {"config": "ga_search/config/modehb/search_v3.yaml", "dataset": "larvae", "seed": 43,
+            run_cmd = {"config": "experiments/architecture_search/search_spaces/modehb/search_v3.yaml", "dataset": "larvae", "seed": 43,
                        "sets": ["output_dir=artifacts/modehb_hybrid/larvae/state/seed43",
                                 f"search.stratified.memory_budget_gb={bud}", f"gpu_process_cap_gb={cap}"]}
             e["config"] = run_cmd
@@ -283,8 +283,8 @@ NEW_SEEDED = [("modehb_seeded", "eggs", "modehb_hybrid", 10), ("modehb_seeded", 
               ("modehb_lemonade_seeded", "flowers", "modehb_lemonade", 12),
               ("modehb_lemonade_seeded", "coconut_trees", "modehb_lemonade", 13),
               ("modehb_seeded", "coconut_trees", "modehb_hybrid", 14)]
-SEEDED_CFG = {"modehb_seeded": "ga_search/config/modehb/search_v3_seeded.yaml",
-              "modehb_lemonade_seeded": "ga_search/config/modehb/search_v3_lemonade_seeded.yaml"}
+SEEDED_CFG = {"modehb_seeded": "experiments/architecture_search/search_spaces/modehb/search_v3_seeded.yaml",
+              "modehb_lemonade_seeded": "experiments/architecture_search/search_spaces/modehb/search_v3_lemonade_seeded.yaml"}
 
 
 def new_entries():

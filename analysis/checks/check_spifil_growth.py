@@ -35,7 +35,7 @@ Cobre so as quatro pecas que nao sao obvias por leitura, e nada alem disso:
    protocolo acaba; errar nela e treinar rodadas a toa ou parar cedo demais.
 
 3. **O ida-e-volta do layout de peso FLIM.** `flim_kernels` e o inverso exato de
-   `flim/weights.py:shift_weights`. Se os dois discordarem, a camada que o
+   `architectures/spifil/weights.py:shift_weights`. Se os dois discordarem, a camada que o
    SPiFiL cortou NAO e a camada que o treinador remonta do `.npy` — e o erro e
    silencioso, porque a forma continua batendo.
 
@@ -68,9 +68,9 @@ _ROOT = os.path.dirname(os.path.dirname(_HERE))
 sys.path.insert(0, _ROOT)
 
 from methods.autoencoder import AutoEncoderFLIM  # noqa: E402
-from flim.weights import shift_weights  # noqa: E402
-from flim.spifil import flim_kernels  # noqa: E402
-from experiments.ray.runners.growth import should_stop  # noqa: E402
+from architectures.spifil.weights import shift_weights  # noqa: E402
+from architectures.spifil.spifil import flim_kernels  # noqa: E402
+from architecture_growth.runners.ray_growth import should_stop  # noqa: E402
 
 _EGGS_ARCH = os.path.join(_ROOT, "data", "to_mateus", "model",
                           "ch24_32_48_a0.5_f5", "eggs", "train1", "architecture.json")
@@ -98,7 +98,7 @@ def _grown(arch: dict, pooling: dict) -> dict:
 
 
 def _recon_shape(arch: dict) -> tuple:
-    # The current builder reads architecture JSON through flim.build.
+    # The current builder reads architecture JSON through architectures.spifil.build.
     with tempfile.TemporaryDirectory() as tmp:
         arch_json = os.path.join(tmp, "architecture.json")
         with open(arch_json, "w", encoding="utf-8") as stream:

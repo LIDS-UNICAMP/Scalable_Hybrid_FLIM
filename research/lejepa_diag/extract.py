@@ -26,7 +26,7 @@ def official_embedding(encoder: nn.Module, head: nn.Module | None, x: Tensor) ->
     """Embedding oficial do repo (Evaluator._embed com tta=1, readout="head"), em fp32."""
     if head is None:
         return encoder(x).float().mean(dim=(2, 3))
-    from ga_search.modehb.pooling_head import encode_tta
+    from architecture_search.strategies.modehb.pooling_head import encode_tta
     return encode_tta(encoder, head, x, n=1, readout="head").float()
 
 
@@ -149,7 +149,7 @@ def _batches(data, batch_size: int) -> Iterable[tuple]:
 def extract(encoder: nn.Module, head: nn.Module | None, data, *, device="cpu", batch_size: int = 8,
             layers: bool = True, map_reducer: MapReducer | None = gap_map, max_map_images: int = 0,
             keep_images: bool = False, transform: Callable[[Tensor], Tensor] | None = None) -> Extraction:
-    """Extrai embedding oficial (+ mapas por bloco) em eval/no_grad/fp32.
+    """Extrai embedding oficial (+ mapas por bloco) em evaluation/no_grad/fp32.
 
     Args:
         data: DataLoader que rende (x, y[, ids]) ou tupla (X, y[, ids]).

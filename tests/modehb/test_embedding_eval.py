@@ -2,7 +2,7 @@ import math
 
 import torch
 
-from ga_search.modehb.embedding_eval import EmbeddingEvaluator, linear_cka
+from architecture_search.strategies.modehb.embedding_eval import EmbeddingEvaluator, linear_cka
 
 
 class _Log:

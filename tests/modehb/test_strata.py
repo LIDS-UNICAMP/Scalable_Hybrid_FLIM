@@ -1,4 +1,4 @@
-"""Parameter-stratified MO-DEHB (ga_search/modehb/strata.py + MODEHB stratified mode)."""
+"""Parameter-stratified MO-DEHB (architecture_search/strategies/modehb/strata.py + MODEHB stratified mode)."""
 import collections
 import functools
 import math
@@ -6,9 +6,9 @@ import math
 import numpy as np
 import pytest
 
-from ga_search.modehb import modehb as M
-from ga_search.modehb import strata as S
-from ga_search.modehb.init import repair_for_spifil
+from architecture_search.strategies.modehb import modehb as M
+from architecture_search.strategies.modehb import strata as S
+from architecture_search.strategies.modehb.init import repair_for_spifil
 
 SC = S.strat_config({"enabled": True})
 SPACE = {"operator": ["conv", "dwsep", "inception"], "softhebb": [True, False], "kernel": [3, 5, 7],

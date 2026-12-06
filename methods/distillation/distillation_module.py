@@ -34,7 +34,7 @@ Two distillation strategies are supported:
             loss = alpha * L_SSL + (1 - alpha) * L_KD
         where L_SSL is the standard LeJEPA SIGReg + invariance objective.
 
-O que NAO veio junto (era CLI, agora e train.py + experiment YAML):
+O que NAO veio junto (era CLI, agora e training/train.py + experiment YAML):
 ``_build_parser`` (src/modules/distillation_module.py:428),
 ``_dataset_short_to_parasite_name`` (:475), ``main`` (:484) e ``_save_metadata``
 (:645). Os grupos de flags de src/models/distillation.py:279-497 vao para
@@ -42,7 +42,7 @@ O que NAO veio junto (era CLI, agora e train.py + experiment YAML):
 
 O parse do ``architecture.json``, a correcao de canais pelos kernels reais e a
 carga dos pesos FLIM sairam do ``__init__``: agora vivem atras da porta unica
-``flim.build``, consumida pelo ``LeJEPAFLIMModel``. Com isso o caso especial do
+``architectures.spifil.build``, consumida pelo ``LeJEPAFLIMModel``. Com isso o caso especial do
 protozoan (``PROTOZOAN_FLIM_ARCH``) deixa de existir aqui — o
 ``architecture.json`` de ch24_30_48 ja traz layer2 com 30 canais e
 ``get_actual_channels_from_weights`` corrige os canais do mesmo jeito de antes.
@@ -177,7 +177,7 @@ class DistillationModule(FrozenTeacherCheckpointMixin, pl.LightningModule):
 
         # ── Build student (LeJEPAFLIM backbone) ───────────────────────────
         # arch_json, canais reais e pesos FLIM sao resolvidos dentro do model
-        # pela porta unica `flim.build`.
+        # pela porta unica `architectures.spifil.build`.
         self.student = LeJEPAFLIMModel(
             arch_json=arch_json,
             init=encoder_init,

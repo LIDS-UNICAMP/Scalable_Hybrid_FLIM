@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import torch
 
-from ga_search.modehb.supervised_fitness import stratified_subsample, svm_fitness
+from architecture_search.metrics.svm_fitness import stratified_subsample, svm_fitness
 
 KEYS = {"kappa", "macro_f1", "balanced_acc", "quality", "fit_s", "n_train_used"}
 

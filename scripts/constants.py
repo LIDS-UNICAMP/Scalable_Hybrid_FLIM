@@ -123,7 +123,7 @@ PERCENTAGES: list[int] = [1, 5, 25, 50, 75, 100]
 DATA_ROOT: str = os.path.join(PROJECT_ROOT, "data")
 RESULTS_DIR: str = os.path.join(PROJECT_ROOT, "results")
 ARTIFACTS_DIR: str = os.path.join(PROJECT_ROOT, "artifacts")
-CONFIGS_DIR: str = os.path.join(PROJECT_ROOT, "configs")
+CONFIGS_DIR: str = os.path.join(PROJECT_ROOT, "experiments", "training", "lightning")
 LOGS_DIR: str = os.path.join(PROJECT_ROOT, "logs")
 
 DEFAULT_CONFIG_YAML: str = os.path.join(CONFIGS_DIR, "default.yaml")
@@ -234,7 +234,7 @@ STDERR_TRUNCATE_TAIL: int = 1000
 # concordar: o `3` abaixo ja viveu duplicado nos dois arquivos, com nomes
 # diferentes, e um contrato de codigo de saida com duas fontes e um bug esperando.
 
-TRAINER_MODULE: str = "src.modules.autoencoder_flim_module"
+TRAINER_ENTRYPOINT: str = os.path.join("training", "train.py")
 GROW_SCRIPT: str = os.path.join("scripts", "spifil_grow.py")
 
 # Chave do run_metadata.json que o laco le para decidir parada. CUIDADO: em

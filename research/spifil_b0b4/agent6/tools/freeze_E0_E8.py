@@ -45,7 +45,7 @@ IMGS = {"aid": 5502, "coconut_trees": 6038, "eggs": 5903, "eggs_raw": 5903, "flo
         "protozoan_raw": 9607, "remote_sensing": 841}
 SMOKE = ["artifacts/modehb_hybrid/remote_sensing/state/seed42/candidates/c00009/f5/encoder.pt",
          "artifacts/modehb_lemonade/remote_sensing/state/seed42/candidates/c00030/f5/encoder.pt"]
-CODE_FILES = ["ga_search/modehb/fixed_attention.py", "tests/modehb/test_fixed_attention.py",
+CODE_FILES = ["architecture_search/strategies/modehb/fixed_attention.py", "tests/modehb/test_fixed_attention.py",
               "research/spifil_b0b4/agent6/tools/eval_fixed_attention.py",
               "research/spifil_b0b4/agent6/tools/select_checkpoints.py",
               "research/spifil_b0b4/agent6/tools/freeze_E0_E8.py",

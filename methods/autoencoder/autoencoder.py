@@ -26,11 +26,11 @@ arquivo errado; ver relatorio). ``forward`` e o mesmo byte a byte.
 Duas mudancas, ambas de import e nenhuma de numero:
 
 1. O encoder vem de ``build`` (a unica fronteira de ``flim``) em vez de
-   ``Encoder(arch, in_channels)``, que vive em flim/encoder.py e portanto nao
+   ``Encoder(arch, in_channels)``, que vive em architectures/spifil/encoder.py e portanto nao
    pode ser importado daqui.
-2. ``build_decoder_from_arch`` (flim/arch.py:118, origem src/models/models.py:474)
+2. ``build_decoder_from_arch`` (architectures/spifil/arch.py:118, origem src/models/models.py:474)
    esta copiada aqui como ``_build_decoder_from_arch``, privada, byte a byte. Nao
-   e reuso porque a fronteira so permite ``from flim import build``: flim/arch.py
+   e reuso porque a fronteira so permite ``from flim import build``: architectures/spifil/arch.py
    nao pode ser importado por methods/. Divida conhecida, registrada no relatorio.
 
 Este arquivo NAO funde com a variante FLIM: o decoder dali e residual e emite
@@ -42,7 +42,7 @@ from typing import Optional
 import torch
 import torch.nn as nn
 
-from flim import build
+from architectures.spifil import build
 
 
 def _build_decoder_from_arch(arch: dict, out_channels: int = 3) -> nn.Sequential:

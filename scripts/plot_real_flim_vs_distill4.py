@@ -27,7 +27,7 @@ Tres fontes, uma figura por metrica (kappa, acc, f1) mais uma figura 3x3 unindo 
 
   Distill 4 (889K)            results/svm_distill_proj1280_results.csv
       encoder FLIM destilado + proj head 1280-d, mesmo SVM. Gerado por
-      ``python -m src.evaluate.svm_distill_with_projection``.
+      ``python -m evaluation.evaluators.svm_variants.svm_distill_with_projection``.
 
   old_flim                    data/reports_felipe/svm/report_svm_{ds}_split{N}_perc{pct}.csv
       SVM do FLIM supervisionado do Felipe (encoder_mode==frozen), a mesma fonte que

@@ -31,14 +31,14 @@ SCRATCH = Path("/tmp/claude-1014/-dados-home-moliveira-Scalable-Hybrid-FLIM/05a9
 
 
 def stratified(y, max_n, seed=42):
-    from ga_search.modehb.run_search import _stratified_indices
+    from architecture_search.strategies.modehb.run_search import _stratified_indices
     return _stratified_indices(np.asarray(y), max_n, seed)
 
 
 def load_xy(dataset, max_train, max_val):
-    from ga_search.modehb.run_search import load_config
-    from ga_search.progressive_data import load_data
-    cfg = load_config(str(ROOT / "ga_search/config/modehb/search_v3.yaml"), dataset)
+    from architecture_search.strategies.modehb.run_search import load_config
+    from architecture_search.strategies.progressive_nas.progressive_data import load_data
+    cfg = load_config(str(ROOT / "experiments/architecture_search/search_spaces/modehb/search_v3.yaml"), dataset)
     d = {k: v for k, v in cfg["data"].items() if k not in ("ram_cache", "val_max_samples", "drop_last")}
     d.update(num_workers=4, seed=cfg["seed"])
     tr, va, _, ident = load_data(d, SCRATCH / "a1b_data")
@@ -78,7 +78,7 @@ def variants(ck, which):
 
 @torch.no_grad()
 def features(enc, head, X, cr, bs=32):
-    from ga_search.modehb.pooling_head import gem_pool
+    from architecture_search.strategies.modehb.pooling_head import gem_pool
     gap, gem, H, COV = None, None, [], []
     for b in X.split(bs):
         outs, h = [], b
@@ -163,9 +163,9 @@ def main():
     data, sha, cfg = load_xy(a.dataset, a.max_train, a.max_val)
     (Xtr, ytr), (Xva, yva) = data["train"], data["val"]
     print(f"[{a.dataset}] train {len(ytr)} val {len(yva)} sha {sha[:12]}", flush=True)
-    from ga_search.modehb.pooling_head import CovReadout
-    from ga_search.modehb.supervised_fitness import stratified_subsample  # noqa: F401 (protocol ref)
-    from ga_search.modehb.svm_on_demand import pw_whiten
+    from architecture_search.strategies.modehb.pooling_head import CovReadout
+    from architecture_search.metrics.svm_fitness import stratified_subsample  # noqa: F401 (protocol ref)
+    from architecture_search.strategies.modehb.svm_on_demand import pw_whiten
     for path in a.ckpt:
         ck = torch.load(path, map_location="cpu", weights_only=False)
         for vname, (enc, head) in variants(ck, a.variants.split(",")).items():

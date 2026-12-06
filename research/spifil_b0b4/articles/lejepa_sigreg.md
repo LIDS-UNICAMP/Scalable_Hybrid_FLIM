@@ -138,7 +138,7 @@ Inconsistências internas da fonte (registradas, não resolvidas): a Sec. 6.1 re
 
 ## Divergências do nosso código
 
-Código analisado: `ga_search/modehb/ssl_trainers.py` (`train_global_ssl`), `ga_search/modehb/regularizers.py`, `src/losses/lejepa_loss.py` (`RealSIGReg`, `invariance_loss`), `src/losses/epps_pulley.py`, chamada em `ga_search/modehb/run_search.py:L707–717` e configs `ga_search/config/modehb/search_v3*.yaml`.
+Código analisado: `architecture_search/strategies/modehb/ssl_trainers.py` (`train_global_ssl`), `architecture_search/strategies/modehb/regularizers.py`, `src/losses/lejepa_loss.py` (`RealSIGReg`, `invariance_loss`), `src/losses/epps_pulley.py`, chamada em `architecture_search/strategies/modehb/run_search.py:L707–717` e configs `experiments/architecture_search/search_spaces/modehb/search_v3*.yaml`.
 
 Legenda: **F** = já fiel; **D** = divergência a corrigir para ficar fiel; **A** = divergência que é adaptação necessária ou deliberada (manter, documentar).
 

@@ -32,8 +32,8 @@ def spifil_init_modehb(ckpt, device):
     import copy, tempfile
     from pathlib import Path
     import torch, yaml
-    from ga_search.modehb.run_search import Evaluator, _NullRun
-    from ga_search.modehb.pooling_head import EmbeddingHead
+    from architecture_search.strategies.modehb.run_search import Evaluator, _NullRun
+    from architecture_search.strategies.modehb.pooling_head import EmbeddingHead
     ckpt = Path(ckpt)
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
     cfgp = next(d / "config_resolved.yaml" for d in ckpt.parents if (d / "config_resolved.yaml").is_file())
@@ -51,7 +51,7 @@ def spifil_init_modehb(ckpt, device):
     if any((e or {}).get("builder") == "spifil_ops" for e in eff):   # blocos SpifilOpsBlock (alocacao exata)
         cfg["spifil"] = {**cfg.get("spifil", {}), "spifil_ops": True}
     n = lambda *ms: sum(p.numel() for m in ms for p in m.parameters())
-    from ga_search.modehb import spifil_ops as SO
+    from architecture_search.strategies.modehb import spifil_ops as SO
     fit = SO.fit_ops_block
     with tempfile.TemporaryDirectory() as tmp:
         ev = Evaluator(cfg, tmp)
@@ -104,13 +104,13 @@ def _spifil_init_growth(ckpt, device):
     from types import SimpleNamespace
     import torch
     from torch import nn
-    from ga_search.abstract_init.base import InitContext, TrainData, get_initializer
-    from ga_search.backbones import build as BB
-    from ga_search.backbones.checkpoint import load_backbone
-    from ga_search.modehb import run_search as RS
-    from ga_search.modehb import spifil_ops as SO
-    from ga_search.modehb.ops_norm_act import InceptionConv
-    from ga_search.progressive_data import ReconstructionDataset, _real_samples
+    from architecture_search.strategies.abstract_init.base import InitContext, TrainData, get_initializer
+    from architectures.backbones import build as BB
+    from architectures.backbones.checkpoint import load_backbone
+    from architecture_search.strategies.modehb import run_search as RS
+    from architecture_search.strategies.modehb import spifil_ops as SO
+    from architecture_search.strategies.modehb.ops_norm_act import InceptionConv
+    from architecture_search.strategies.progressive_nas.progressive_data import ReconstructionDataset, _real_samples
 
     ckpt = Path(ckpt).resolve()
     res = json.loads((ckpt.parent / "result.json").read_text())
@@ -118,7 +118,7 @@ def _spifil_init_growth(ckpt, device):
     full = json.loads((root / "growth_state.json").read_text())["config_full"]
     run, g = full["run"], dict(full["growth"])
     if res.get("genes"):                                   # v3: genes do nó (ipc, n_superpixels)
-        from ga_search.hmodehb.growth_chain import apply_genes
+        from architecture_search.strategies.hmodehb.growth_chain import apply_genes
         g = apply_genes(g, res["genes"])
     _, spec = load_backbone(ckpt, "cpu", expected_sha256=res.get("checkpoint_sha256"))
     seed, dev = int(res.get("seed") or run["seed"]), torch.device(device)
@@ -224,7 +224,7 @@ def _spifil_init_growth(ckpt, device):
 
 
 def spifil_init_growth(ckpt, device):
-    from ga_search.backbones.checkpoint import load_backbone
+    from architectures.backbones.checkpoint import load_backbone
     model = _spifil_init_growth(ckpt, device)
     trained, _ = load_backbone(ckpt, "cpu")
     n = lambda m: sum(p.numel() for p in m.parameters())

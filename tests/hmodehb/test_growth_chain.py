@@ -1,4 +1,4 @@
-"""Cadeia de crescimento B0->B4 (ga_search/hmodehb/growth_chain.py): preservação, WiSE alpha=0, aceitação,
+"""Cadeia de crescimento B0->B4 (architecture_search/strategies/hmodehb/growth_chain.py): preservação, WiSE alpha=0, aceitação,
 linhagem, teto, kill -9/resume e mini-cadeia e2e REAL (remote_sensing, poucas imagens, CPU, f1)."""
 from __future__ import annotations
 
@@ -11,14 +11,15 @@ from pathlib import Path
 
 import pytest
 import torch
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.backbones import build as BB  # noqa: E402
-from ga_search.backbones import morphisms as MO  # noqa: E402
-from ga_search.backbones.spec import HARD_CAP, HeadSpec, LayerSpec  # noqa: E402
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
+from architectures.backbones import build as BB  # noqa: E402
+from architectures.backbones import morphisms as MO  # noqa: E402
+from architectures.backbones.spec import HARD_CAP, HeadSpec, LayerSpec  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
 
 PY = sys.executable
 RS_B0 = ROOT / "artifacts/modehb_spifil/remote_sensing/state/seed42/candidates/c00306/f100/encoder.pt"
@@ -167,9 +168,9 @@ def test_hard_cap_never_exceeded_and_head_never_shrinks():
 
 
 def test_controller_never_reads_test_channel():
-    src = (ROOT / "ga_search/hmodehb/growth_chain.py").read_text()
+    src = (ROOT / "architecture_search/strategies/hmodehb/growth_chain.py").read_text()
     assert "test_orig" not in src and "--split" not in src
-    tsrc = (ROOT / "ga_search/hmodehb/growth_test_channel.py").read_text()
+    tsrc = (ROOT / "architecture_search/strategies/hmodehb/growth_test_channel.py").read_text()
     assert '"never_feeds_fitness": True' in tsrc and '"used_for_selection": False' in tsrc
 
 
@@ -185,18 +186,26 @@ def _seed_ckpt(tmp: Path) -> Path:
 
 
 def _gargs(seed_ck: Path, extra=()):
-    return ["--gset", "seeds.registry=null", "--gset", "seeds.external_small=false",
-            "--gset", f"seeds.checkpoints=[{seed_ck}]", "--gset", "n_children=2", "--gset", "n_parents=1",
-            "--gset", "generations=1", "--gset", "fid_low=1", "--gset", "fid_high=2", "--gset", "eta=1",
-            "--gset", "end_band=B2", "--gset", "spifil_images_per_class=1", "--gset", "test_channel=false",
-            "--gset", "oom.sleep_s=0", *extra]
+    return ["seeds.registry=null", "seeds.external_small=false", f"seeds.checkpoints=[{seed_ck}]", "n_children=2",
+            "n_parents=1", "generations=1", "fid_low=1", "fid_high=2", "eta=1", "end_band=B2",
+            "spifil_images_per_class=1", "test_channel=false", "oom.sleep_s=0", *extra]
+
+
+def _growth_yaml(out: Path, sets, gsets) -> str:
+    """YAML de execucao do growth_chain (a CLI so aceita --config)."""
+    kv = lambda items: dict((k, yaml.safe_load(v)) for k, v in (s.split("=", 1) for s in items))
+    path = out.parent / f"{out.name}_run.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump({"yaml_s": [str(G.GROWTH_CONFIG)], "dataset": "remote_sensing", "out": str(out),
+                                    "overrides": kv(sets), "gset": kv(gsets)}))
+    return str(path)
 
 
 def _run(out: Path, seed_ck: Path, env_extra=None, extra=()):
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": "", "OMP_NUM_THREADS": "2", "PYTHONPATH": str(ROOT),
            **(env_extra or {})}
-    cmd = [PY, "-m", "ga_search.hmodehb.growth_chain", "--dataset", "remote_sensing", "--out", str(out),
-           *sum((["--set", s] for s in SYN), []), *_gargs(seed_ck, extra)]
+    cmd = [PY, "-m", "architecture_search.strategies.hmodehb.growth_chain", "--config",
+           _growth_yaml(out, SYN, _gargs(seed_ck, extra))]
     return subprocess.run(cmd, cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=1800)
 
 
@@ -243,7 +252,7 @@ def test_lineage_records(synth_ref):
 
 
 def test_two_controllers_second_exits(synth_ref, tmp_path):
-    from ga_search.hmodehb import integrity as I
+    from architecture_search.strategies.hmodehb import integrity as I
     _, ck, _ = synth_ref
     out = tmp_path / "lock"
     with I.ControllerLock(out):
@@ -253,7 +262,7 @@ def test_two_controllers_second_exits(synth_ref, tmp_path):
 
 def test_config_drift_refused(synth_ref):
     tmp, ck, out = synth_ref
-    p = _run(out, ck, extra=["--gset", "delta=0.5"])
+    p = _run(out, ck, extra=["delta=0.5"])
     assert p.returncode == 4
 
 
@@ -290,7 +299,7 @@ RS_ROOT = Path("/dados/home/moliveira/datasets/organized/remote_sensing")
 
 @pytest.mark.skipif(not (RS_ROOT.exists() and RS_B0.exists()), reason="dados/checkpoint de RS ausentes")
 def test_e2e_real_remote_sensing_b0_b1_b2(tmp_path):
-    from ga_search.hmodehb import fitness_v2 as FV
+    from architecture_search.strategies.hmodehb import fitness_v2 as FV
     out = tmp_path / "rs"
     ov = ["device=cpu", "wandb.enabled=false", "data.image_size=64", "data.batch_size=16", "data.num_workers=0",
           "train.max_steps_per_epoch=2"]
@@ -337,7 +346,7 @@ def _pickle_globals(path):
 def test_checkpoint_has_no_bytes_for_torch22(tmp_path):
     """torch 2.2 (athena) com weights_only=True recusa ``_codecs.encode`` (bytes): o v2 grava o TorchScript como
     tensor uint8; a simulação procura o global proibido no pickle."""
-    from ga_search.backbones import checkpoint as CK
+    from architectures.backbones import checkpoint as CK
     m = _tiny()
     info = G.BB_save(m, tmp_path / "v2.pt")
     pk = _pickle_globals(info["path"])
@@ -352,7 +361,7 @@ def test_checkpoint_has_no_bytes_for_torch22(tmp_path):
 
 
 def test_old_v1_checkpoint_fallback_requires_sha(tmp_path, monkeypatch):
-    from ga_search.backbones import checkpoint as CK
+    from architectures.backbones import checkpoint as CK
     m = _tiny()
     info = CK.save_backbone(m, tmp_path / "v1.pt", torchscript=False)
     ck = torch.load(info["path"], weights_only=True)

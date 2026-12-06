@@ -22,12 +22,12 @@ LeJEPA model backed by the FLIM Encoder (from architecture.json).
 Movido de src/models/lejepa_flim.py:41 (LeJEPAFLIMModel). O corpo do forward e
 do encode nao mudou; mudou so quem monta o encoder: antes era
 ``Encoder(arch, in_channels)`` com o arch ja parseado pelo call site
-(src/models/lejepa_flim.py:66), agora e a porta unica ``flim.build``, que le o
+(src/models/lejepa_flim.py:66), agora e a porta unica ``architectures.spifil.build``, que le o
 architecture.json, acerta os canais pelos kernels reais e carrega os pesos FLIM
 quando ``init="flim"``. Por isso o construtor recebe ``arch_json``/``init``/
 ``weights_path`` no lugar do dict ``arch``.
 
-A dimensao do embedding vem de ``encoder.num_features`` (flim/encoder.py:89),
+A dimensao do embedding vem de ``encoder.num_features`` (architectures/spifil/encoder.py:89),
 que e o mesmo ``get_channels_from_arch(arch, in_channels)[-1]`` que a linha
 src/models/lejepa_flim.py:68 calculava a mao.
 
@@ -42,7 +42,7 @@ from typing import Optional, Sequence, Union
 import torch
 import torch.nn as nn
 
-from flim import build
+from architectures.spifil import build
 from .projection_head import ProjectionHead
 
 

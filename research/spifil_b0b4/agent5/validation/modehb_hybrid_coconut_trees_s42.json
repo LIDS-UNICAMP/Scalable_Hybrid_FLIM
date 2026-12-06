@@ -167,7 +167,7 @@
    "note": "id NOVO na Jaci (esperado: o artifacts do athena é symlink, o resolve() muda); o state/jobs continuam; só o painel W&B do controller recomeça"
   },
   "dataset": {
-   "yaml": "ga_search/config/modehb/datasets/coconut_trees.yaml",
+   "yaml": "experiments/architecture_search/search_spaces/modehb/datasets/coconut_trees.yaml",
    "root_exists": true,
    "images_dir": "/dados/home/moliveira/datasets/organized/coconut_trees/orig",
    "images_dir_exists": true,
@@ -207,7 +207,7 @@
  "warnings": [],
  "validated_at": "2026-11-16 22:24:36",
  "run_cmd": {
-  "config": "ga_search/config/modehb/search_v3.yaml",
+  "config": "experiments/architecture_search/search_spaces/modehb/search_v3.yaml",
   "dataset": "coconut_trees",
   "seed": 42,
   "sets": [

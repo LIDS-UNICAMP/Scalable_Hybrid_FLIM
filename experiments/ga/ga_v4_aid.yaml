@@ -1,7 +1,0 @@
-# GA v4 em aid — execucao real na GPU 2; so troca o dataset do ga_v4.yaml.
-#   python -m experiments.ray.launch experiments/ga/ga_v4_aid.yaml
-yaml_s: [ga_v4.yaml]
-name: ga_v4_aid
-
-runner_args:
-  datasets: [aid]

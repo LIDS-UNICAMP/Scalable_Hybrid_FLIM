@@ -21,12 +21,12 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from ga_search.modehb import pooling_head as PH
-from ga_search.modehb import run_search as RS
-from ga_search.modehb import supervised_fitness as SF
+from architecture_search.strategies.modehb import pooling_head as PH
+from architecture_search.strategies.modehb import run_search as RS
+from architecture_search.metrics import svm_fitness as SF
 
 ROOT = Path(__file__).resolve().parents[2]
-CFG_V3 = ROOT / "ga_search" / "config" / "modehb" / "search_v3.yaml"
+CFG_V3 = ROOT / "experiments" / "architecture_search" / "search_spaces" / "modehb" / "search_v3.yaml"
 
 
 # ---------------------------------------------------------------- thread cap (priority 1)
@@ -37,7 +37,7 @@ def test_cap_covers_lazy_scipy_openblas_and_sklearn_openmp():
         "import os, json\n"
         "os.environ.pop('OMP_NUM_THREADS', None); os.environ.pop('OPENBLAS_NUM_THREADS', None)\n"
         "os.environ['MODEHB_THREADS'] = '3'\n"
-        "from ga_search.modehb import run_search as RS\n"
+        "from architecture_search.strategies.modehb import run_search as RS\n"
         "n = RS._cap_cpu_threads()\n"
         "from core.svm import fit_svm\n"
         "import numpy as np\n"
@@ -266,7 +266,7 @@ def _fake_load_data(cfg, out):
 
 
 def _evaluator(tmp_path, monkeypatch, overrides=()):
-    import ga_search.progressive_data as PD
+    import architecture_search.strategies.progressive_nas.progressive_data as PD
     monkeypatch.setattr(PD, "load_data", _fake_load_data)
     monkeypatch.setattr(RS, "build_spifil_pool", lambda sel, train, k, seed: {s.label: [s] for s in sel})
     cfg = RS.load_config(CFG_V3, "remote_sensing", None,

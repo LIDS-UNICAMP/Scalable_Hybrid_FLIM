@@ -14,11 +14,11 @@ from torch import nn
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.backbones import build as BB  # noqa: E402
-from ga_search.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
-from ga_search.hmodehb import integrity as I  # noqa: E402
-from ga_search.modehb import ssl_trainers as ST  # noqa: E402
+from architectures.backbones import build as BB  # noqa: E402
+from architectures.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.strategies.hmodehb import integrity as I  # noqa: E402
+from architecture_search.strategies.modehb import ssl_trainers as ST  # noqa: E402
 
 SYN = ["data.synthetic=true", "data.image_size=32", "data.synthetic_train_samples=16", "data.synthetic_val_samples=12",
        "data.batch_size=4", "data.num_workers=0", "data.ram_cache=true", "train.max_steps_per_epoch=2",
@@ -126,7 +126,7 @@ def _lg(gev):
 
 @pytest.mark.parametrize("save_opt", [True, False])
 def test_child_resume_equals_continuous_bitwise(gev, tmp_path, save_opt):
-    from ga_search.modehb.run_search import split_epochs
+    from architecture_search.strategies.modehb.run_search import split_epochs
     m = _tiny()
     fl, fh, seed = 2, 4, 7
     g = {**G.GROWTH_DEFAULTS, "wise_alphas": [0.0, 0.5, 1.0]}
@@ -290,7 +290,7 @@ def test_hotfix_resume_flow_wins_keeps_low_wise_kappas():
     import inspect
     src = inspect.getsource(G.GrowthChain._run_resume_job)
     assert 'out["aux_f_high"]' in src and '"wise_kappas": aux_low.get("wise_kappas")' in src
-    from ga_search.hmodehb import fitness_v2 as FV
+    from architecture_search.strategies.hmodehb import fitness_v2 as FV
     sp = {"readout": "head", "C": 100.0, "scaler": "none", "whiten": "none", "tta": 1, "kappa_weight": 1.0,
           "solver": "libsvm", "max_train": 4000}
     low = {"0.0": 0.61, "0.25": 0.62, "0.5": 0.60}

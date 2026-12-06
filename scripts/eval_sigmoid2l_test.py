@@ -56,14 +56,10 @@ from constants import (
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from src.data_modules.parasite_data_module_lejepa_splited import (  # noqa: E402
-    ParasiteLejepaDataModuleSplited,
-)
-from src.metrics.classification import compute_metrics  # noqa: E402
-from src.modules.classification_flim_module import (  # noqa: E402
-    ClassificationFlimModule,
-    _dataset_short_to_parasite_name,
-)
+from core.constants import PARASITE_NAME  # noqa: E402
+from core.data.parasite_data_module import ParasiteDataModule  # noqa: E402
+from core.metrics import compute_metrics  # noqa: E402
+from methods.classification.classification_flim_module import ClassificationFlimModule  # noqa: E402
 
 
 def _first_view(views):
@@ -102,8 +98,8 @@ def _evaluate_run(run_dir: str, device: torch.device, image_size: int) -> dict |
     module = ClassificationFlimModule.load_from_checkpoint(ckpt_path, map_location=device)
     module.eval().to(device)
 
-    dm = ParasiteLejepaDataModuleSplited(
-        parasite_name=_dataset_short_to_parasite_name(dataset),
+    dm = ParasiteDataModule(
+        parasite_name=PARASITE_NAME[dataset],
         split=split, percentage=pct,
         image_size=image_size, V_train=1, V_eval=1,
         batch_size=32, num_workers=4, pin_memory=True, persistent_workers=False,

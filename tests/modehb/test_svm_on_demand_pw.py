@@ -1,11 +1,11 @@
-"""R-SPF readouts (gem_tta_pw / cat_tta_pw) of ga_search/modehb/svm_on_demand.py."""
+"""R-SPF readouts (gem_tta_pw / cat_tta_pw) of architecture_search/strategies/modehb/svm_on_demand.py."""
 
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from ga_search.modehb import svm_on_demand as S
+from architecture_search.strategies.modehb import svm_on_demand as S
 
 
 def _encoder():
@@ -15,7 +15,7 @@ def _encoder():
 
 
 def _ref_gem_tta(enc, x):
-    """discovery eval/svm.py l.332-334, written against nn.Sequential."""
+    """discovery evaluation/readouts/svm.py l.332-334, written against nn.Sequential."""
     gem = lambda z: F.adaptive_avg_pool2d(z.clamp(min=1e-6).pow(3), 1).pow(1 / 3).flatten(1)
     return torch.stack([gem(enc(torch.rot90(v, k, (2, 3)))) for v in (x, x.flip(3)) for k in range(4)]).mean(0)
 
@@ -57,7 +57,7 @@ def test_tta_features_shapes():
 
 
 def test_cov_head_tta_variants():
-    from ga_search.modehb.pooling_head import EmbeddingHead
+    from architecture_search.strategies.modehb.pooling_head import EmbeddingHead
     enc, head = _encoder(), EmbeddingHead(16, 1280, "gap").eval()
     data = {s: [(torch.rand(6, 3, 12, 12), torch.arange(6))] for s in ("train", "validation")}
     base = S._cov_features(enc, head, data, "cpu", k=4)
@@ -70,7 +70,7 @@ def test_cov_head_tta_variants():
 
 
 def test_cov_fit_micro_same_pixels():
-    from ga_search.modehb.pooling_head import CovReadout
+    from architecture_search.strategies.modehb.pooling_head import CovReadout
     enc, x = _encoder(), torch.rand(10, 3, 12, 12)
     a = CovReadout(k=4, n_img=10, n_px=20).fit(enc, x, "cpu", bs=4)
     b = CovReadout(k=4, n_img=10, n_px=20).fit(enc, x, "cpu", bs=4, micro=1)

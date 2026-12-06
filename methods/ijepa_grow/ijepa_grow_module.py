@@ -19,7 +19,7 @@
 
 Composicao, nao subclasse de ``AutoEncoderFlimModule``: o AE sempre constroi o decoder
 (methods/autoencoder/autoencoder_flim.py), e aqui ele nao pode existir no state_dict. Do AE
-fica o mesmo encoder (``flim.build``), o mesmo prefixo ``probe/`` e os atributos que
+fica o mesmo encoder (``architectures.spifil.build``), o mesmo prefixo ``probe/`` e os atributos que
 ``RunMetadataCallback`` le (channels, monitor_spec, stage, ...).
 """
 
@@ -35,7 +35,7 @@ from torch import nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import LambdaLR
 
-from flim import build
+from architectures.spifil import build
 from methods.ijepa_grow.context import ContextTokenizer, gather_tokens
 from methods.ijepa_grow.predictor import ConvPredictor, Predictor
 

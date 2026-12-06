@@ -117,7 +117,7 @@ class EncoderProj(nn.Module):
 
 
 def _arch(in_channels: int = 3):
-    from flim.arch import get_channels_from_arch, parse_architecture
+    from architectures.spifil.arch import get_channels_from_arch, parse_architecture
 
     arch = parse_architecture(str(ARCH_JSON))
     channels = get_channels_from_arch(arch, in_channels)
@@ -126,8 +126,8 @@ def _arch(in_channels: int = 3):
 
 def build_flim() -> tuple[nn.Module, str, bool]:
     """Encoder FLIM com os kernels reais (sem backprop) do split eggs/train1."""
-    from flim.encoder import Encoder
-    from flim.weights import load_FLIM_encoder
+    from architectures.spifil.encoder import Encoder
+    from architectures.spifil.weights import load_FLIM_encoder
 
     arch, channels = _arch()
     enc = Encoder(arch, 3)
@@ -166,7 +166,7 @@ def _distill_arch_only(proj_factory: Callable[[int], nn.Module]) -> tuple[nn.Mod
     do valor dos pesos, a medição é feita sobre a arquitetura reinstanciada com
     init trunc_normal (a mesma usada no treino).
     """
-    from src.models.lejepa_flim import LeJEPAFLIMModel
+    from methods.lejepa.lejepa_flim_model import LeJEPAFLIMModel
     from core.blocks.init import init_weights_trunc_normal
 
     arch, _ = _arch()
@@ -229,7 +229,7 @@ def _rebase_path(p: str) -> str:
 
 def build_distill1_flim() -> tuple[nn.Module, str, bool]:
     """Encoder FLIM congelado + proj head 1x1 treinada (best_loss.ckpt real)."""
-    import eval.svm_variants.svm_distill_with_projection as sdp
+    import evaluation.evaluators.svm_variants.svm_distill_with_projection as sdp
 
     orig_parse = sdp.parse_architecture
     orig_chan = sdp.get_actual_channels_from_weights

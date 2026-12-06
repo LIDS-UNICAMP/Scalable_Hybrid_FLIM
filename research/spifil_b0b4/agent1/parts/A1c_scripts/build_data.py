@@ -7,7 +7,7 @@ from scipy.stats import spearmanr
 S = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1]
 O = '/dados/home/moliveira/datasets/organized'
-AR = 'ga_search/modehb/reports/all_results_today.md'
+AR = 'architecture_search/strategies/modehb/reports/all_results_today.md'
 B = '/dados/home/moliveira/exps/queues/relatorios_athena/all_results_bundle/athena/benchmark'
 dom = json.load(open(f'{S}/domains.json'))
 rows = []

@@ -195,7 +195,7 @@ def check_probe_config_matches() -> None:
     canonical = _svc_kwargs(_FIT_SVM_FILE, defaults_from="fit_svm")
     probe = _svc_kwargs(_PROBE_FILE)
     assert canonical == probe, (
-        "src/modules/autoencoder_flim_module.py:_svm_probe drifted from fit_svm:\n"
+        "methods/autoencoder/autoencoder_flim_module.py:_svm_probe drifted from fit_svm:\n"
         f"  fit_svm : {canonical}\n  _svm_probe: {probe}"
     )
     assert canonical["kernel"] == "'linear'" and canonical["C"] == "100.0", \

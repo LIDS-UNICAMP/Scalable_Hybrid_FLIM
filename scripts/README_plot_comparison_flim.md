@@ -5,7 +5,7 @@ Gera os gráficos **F1 / kappa / acurácia × fração de dados de pré-treino**
 **Protozoan Cysts**), comparando os **8 modelos oficiais** do experimento.
 
 - Script: [`scripts/plot_comparison_flim.py`](plot_comparison_flim.py)
-- Lógica de plotagem: [`src/evaluate/eval_plotter.py`](../src/evaluate/eval_plotter.py) → `plot_merge_comparison`, `plot_method_comparison`
+- Lógica de plotagem: [`evaluation/eval_plotter.py`](../evaluation/eval_plotter.py) → `plot_merge_comparison`, `plot_method_comparison`
 - Saída: `artifacts/plots/plots_compare_to_flim/`
 
 ---

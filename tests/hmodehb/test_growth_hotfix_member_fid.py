@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
 
 
 def _r(fid, k, a, ck, **kw):

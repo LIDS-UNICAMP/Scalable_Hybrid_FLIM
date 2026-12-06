@@ -45,11 +45,11 @@ for _p in (_ROOT, os.path.join(_ROOT, "scripts")):
 
 from sklearn.svm import SVC                                             # noqa: E402
 
-import eval.svm as _ev                                                  # noqa: E402
+import evaluation.readouts.svm as _ev                                                  # noqa: E402
 from core.metrics import compute_metrics                                # noqa: E402
 from core.constants import NUM_CLASSES                                  # noqa: E402
 from methods.autoencoder import AutoEncoderFlimModule                   # noqa: E402
-from autoencoder_flim_ray import _arch_json, _flim_weights_path         # noqa: E402
+from infrastructure.ray.paths import arch_json as _arch_json, flim_weights_path as _flim_weights_path  # noqa: E402
 
 # ponytail: um dataset/split fixo, sem CLI. O que se testa e a igualdade de dois caminhos de
 # codigo, nao um numero do experimento — varrer a grade nao acrescentaria nada.

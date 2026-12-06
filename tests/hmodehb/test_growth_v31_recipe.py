@@ -14,8 +14,8 @@ from torch import nn
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
-from ga_search.modehb import ssl_trainers as T  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.strategies.modehb import ssl_trainers as T  # noqa: E402
 
 
 def _ref_lars_step(p, grad, mu, lr, wd, m=0.9, eta=1e-3):
@@ -125,7 +125,7 @@ FL_B0 = ROOT / "artifacts/modehb_spifil/flowers/state/seed42/candidates/c00003/f
 
 @pytest.mark.skipif(not (FL_ROOT.exists() and FL_B0.exists()), reason="dados/semente de flowers ausentes")
 def test_e2e_v31_recipe_batch_flowers(tmp_path, monkeypatch):
-    from ga_search.hmodehb import fitness_v2 as FV
+    from architecture_search.strategies.hmodehb import fitness_v2 as FV
     calls = {"n": 0}
     real = T.train_global_ssl
 
@@ -139,7 +139,7 @@ def test_e2e_v31_recipe_batch_flowers(tmp_path, monkeypatch):
     ov = ["device=cpu", "wandb.enabled=false", "data.image_size=64", "data.batch_size=16", "data.num_workers=0",
           "train.max_steps_per_epoch=1"]
     cfg = G.build_cfg("flowers", 42, ov, out)
-    g = G.load_growth_config(ROOT / "ga_search/config/hmodehb_b0b4/growth_v3.yaml",
+    g = G.load_growth_config(ROOT / "experiments/architecture_search/search_spaces/hmodehb_b0b4/growth_v3.yaml",
                              ["seeds.top_k=1", "n_parents=1", "n_children=3", "generations=1", "fid_low=1",
                               "fid_high=2", "eta=1", "end_band=B1", "spifil_images_per_class=1", "debug_train=48",
                               "debug_val=32", "test_channel=false", "seeds.external_small=false",

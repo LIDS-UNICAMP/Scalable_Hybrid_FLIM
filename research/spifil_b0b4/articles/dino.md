@@ -1,6 +1,6 @@
 # DINO: regras de implementação fiéis ao artigo
 
-> Fontes lidas: fonte LaTeX do arXiv:2104.14294 (v2) e o código oficial `facebookresearch/dino` (`main_dino.py`, `utils.py`, `vision_transformer.py::DINOHead`, `eval_knn.py`, `eval_linear.py`, README). Também os `args.txt` dos checkpoints publicados (ViT-S/16 800 ep e ResNet-50). Nosso código: `ga_search/modehb/ssl_trainers.py` (494 linhas, lido inteiro). Seções e tabelas seguem a numeração do PDF do arXiv: Tab. 1 = arquiteturas, Tab. 2 = SOTA, Tab. 6 = transferência, Tab. 7 = componentes, Tab. 8 = computação, Tab. 9 = batch, Tab. 13–15 = apêndice B. Os apêndices vão de A a H.
+> Fontes lidas: fonte LaTeX do arXiv:2104.14294 (v2) e o código oficial `facebookresearch/dino` (`main_dino.py`, `utils.py`, `vision_transformer.py::DINOHead`, `eval_knn.py`, `eval_linear.py`, README). Também os `args.txt` dos checkpoints publicados (ViT-S/16 800 ep e ResNet-50). Nosso código: `architecture_search/strategies/modehb/ssl_trainers.py` (494 linhas, lido inteiro). Seções e tabelas seguem a numeração do PDF do arXiv: Tab. 1 = arquiteturas, Tab. 2 = SOTA, Tab. 6 = transferência, Tab. 7 = componentes, Tab. 8 = computação, Tab. 9 = batch, Tab. 13–15 = apêndice B. Os apêndices vão de A a H.
 >
 > Legenda: **[FIEL]** reproduz o artigo ou o código oficial; **[ADAPT]** adaptação ao nosso caso; **[HIP]** hipótese sem evidência no artigo.
 
@@ -181,7 +181,7 @@ Observações do nosso caso:
 | Otimizador | RN50: LARS lr 0,3 × bs/256, wd 1e-6, `min_lr` 0,0048 | **LARS como fiel-CNN**; AdamW (receita ViT: 5e-4 × bs/256, wd 0,04 → 0,4) como braço, mantendo as razões `lr_old`/`lr_new` e a proteção SPiFiL | [FIEL] / [ADAPT] |
 | Batch | 1024 / 4080 | **256** (cabe com folga em 48 GB numa CNN rasa a 224 + 6 × 96). Com 1 mil imagens: bs 128 e `drop_last` | [ADAPT], Tab. 9 |
 | Épocas | 100–800 | fixar por **passos** (≥ 3–5 mil), porque 1 mil imagens com bs 256 dão só 3 passos por época. Warm-up do lr = 10 ép. ou ≥ 5 % dos passos, o que for maior. Warm-up de τt = 30 ép. ou 10–30 % do treino | [HIP] |
-| Momentum m | cosseno 0,996 → 1 por passo | 0,996 fiel. Com poucos passos totais, testar 0,99 (o BYOL baixa τ_base em treinos curtos: 40 ép. → 0,97, `configs/byol.py`) | [FIEL] / [HIP] |
+| Momentum m | cosseno 0,996 → 1 por passo | 0,996 fiel. Com poucos passos totais, testar 0,99 (o BYOL baixa τ_base em treinos curtos: 40 ép. → 0,97, `experiments/training/lightning/byol.py`) | [FIEL] / [HIP] |
 | Avaliação | k-NN k = 20 e linear | **SVM C = 100** (R1) na professora; k-NN k = 20, T = 0,07 só como diagnóstico | [ADAPT] (regra do projeto) |
 
 Riscos específicos: (i) BN dentro do encoder SPiFiL com bs pequeno e crops de resoluções diferentes (o forward por resolução isola as estatísticas); (ii) ZCA/DBN (`ops_norm_act.py`) na professora atualizam os buffers no próprio forward, o que é aceitável mas deve ficar registrado; (iii) com fundo preto nos parasitas "pre", crops locais de 5–14 % caem no fundo e geram alvos triviais.

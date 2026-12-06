@@ -28,7 +28,7 @@
   "codigo": "copia congelada em /dados/home/moliveira/exps/attn6/code (patch v2); a arvore viva nao e usada"
  },
  "codigo_md5": {
-  "ga_search/modehb/fixed_attention.py": "f4bc107c0830791e555ca5ae4d8fce54",
+  "architecture_search/strategies/modehb/fixed_attention.py": "f4bc107c0830791e555ca5ae4d8fce54",
   "tests/modehb/test_fixed_attention.py": "2fa8c5a1c3ea0a4f480b26836d34810f",
   "research/spifil_b0b4/agent6/tools/eval_fixed_attention.py": "f4fc9a2d5ad09242d13771d352f9ddd4",
   "research/spifil_b0b4/agent6/tools/select_checkpoints.py": "60d1163197922d2a4c6fef39dab3a0ab",

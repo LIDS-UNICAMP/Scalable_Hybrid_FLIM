@@ -29,7 +29,7 @@ mesma regua do fim. Ela foi REMOVIDA: rodava com ``max_iter=-1`` dentro do
 processo do treino, entao enquanto o libsvm nao voltava a epoca nao avancava e a
 GPU ficava a 0% — ha registro de 2176s numa unica epoca e de um fit de 16h que
 nunca voltou. A selecao de checkpoint e por ``val/knn_kappa``; o ``fit_svm``
-continua sendo a regua do fim, em ``eval/``, que e onde ele custa uma vez por run
+continua sendo a regua do fim, em ``evaluation/``, que e onde ele custa uma vez por run
 em vez de uma vez por epoca.
 """
 
@@ -193,7 +193,7 @@ class KnnKappaProbeMixin:
         # libsvm nao voltava a epoca nao andava e a GPU ficava a 0% (ha registro
         # de 2176s numa epoca e de um fit de 16h que nunca voltou). A selecao de
         # checkpoint agora e por `val/knn_kappa`. O `fit_svm` continua sendo a
-        # regua do FIM, em `eval/` -- e la que ele pertence.
+        # regua do FIM, em `evaluation/` -- e la que ele pertence.
         if not (knn_every <= 1 or (self.current_epoch % knn_every) == 0):
             return
 

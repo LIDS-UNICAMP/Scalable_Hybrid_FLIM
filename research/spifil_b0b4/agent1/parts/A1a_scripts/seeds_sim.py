@@ -1,5 +1,5 @@
 """Measured: distinct SPiFiL seed positions per image after rescale to each layer grid (same code path as
-flim.spifil.build_layer0: Cropped(224, mask) -> SLIC(100) -> Medoids -> rescale). CPU only, read-only."""
+architectures.spifil.spifil.build_layer0: Cropped(224, mask) -> SLIC(100) -> Medoids -> rescale). CPU only, read-only."""
 import json, glob, sys, os
 from pathlib import Path
 import numpy as np, torch, yaml
@@ -9,7 +9,7 @@ from spifil.color import LabNorm
 from spifil.superpixels.slic import SLIC
 from spifil.superpixels.centers import Medoids
 from spifil.data import Sample
-from flim.spifil import Cropped, rescale
+from architectures.spifil.spifil import Cropped, rescale
 
 DS = ['remote_sensing', 'ham10000', 'flowers', 'aid', 'eggs', 'larvae', 'protozoan', 'larvae_raw', 'protozoan_raw']
 STATES = {'remote_sensing': 'modehb_lemonade', 'ham10000': 'modehb_hybrid', 'flowers': 'modehb_hybrid', 'aid': 'modehb_hybrid',
@@ -17,7 +17,7 @@ STATES = {'remote_sensing': 'modehb_lemonade', 'ham10000': 'modehb_hybrid', 'flo
 GRIDS = [224, 112, 56, 28, 14, 7, 4]
 out = []
 for ds in DS:
-    cfg = yaml.safe_load(open(f'ga_search/config/modehb/datasets/{ds}.yaml'))
+    cfg = yaml.safe_load(open(f'experiments/architecture_search/search_spaces/modehb/datasets/{ds}.yaml'))
     root = cfg['root']; idir = cfg['images_dir'].format(root=root); mdir = (cfg.get('masks_dir') or '') and cfg['masks_dir'].format(root=root)
     st = json.load(open(f'artifacts/{STATES[ds]}/{ds}/state/seed42/search_state.json'))
     ids = None

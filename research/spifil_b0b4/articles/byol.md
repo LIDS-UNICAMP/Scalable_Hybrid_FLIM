@@ -1,6 +1,6 @@
 # BYOL: regras de implementação fiéis ao artigo
 
-> Fontes lidas: fonte LaTeX do arXiv:2006.07733 (v3: `method.tex`, `experiments.tex`, `ablation.tex`, `appendix.tex`, tabelas) e o código oficial `google-deepmind/deepmind-research/byol` (JAX/Haiku: `byol_experiment.py`, `configs/byol.py`, `utils/{augmentations,schedules,optimizers,helpers,networks}.py`). Nosso código: `ga_search/modehb/ssl_trainers.py`.
+> Fontes lidas: fonte LaTeX do arXiv:2006.07733 (v3: `method.tex`, `experiments.tex`, `ablation.tex`, `appendix.tex`, tabelas) e o código oficial `google-deepmind/deepmind-research/byol` (JAX/Haiku: `byol_experiment.py`, `experiments/training/lightning/byol.py`, `utils/{augmentations,schedules,optimizers,helpers,networks}.py`). Nosso código: `architecture_search/strategies/modehb/ssl_trainers.py`.
 >
 > Seções: §3.1 descrição, §3.2 intuições, §3.3 implementação, §4 experimentos, §5 ablações. Apêndices: A algoritmo, B augmentações (Tab. 6), C avaliação ImageNet, D transferência, E Places365, F ablações extras, G batch menor, H detalhes da Eq. 3, I predictor quase ótimo, J hiperparâmetros e pseudo-código. Quando a numeração das tabelas do apêndice é ambígua no LaTeX, cito o rótulo ou a legenda.
 >
@@ -31,15 +31,15 @@ Duas redes. A **online** (θ) tem encoder f, projetor g e **predictor q**. A **t
 | Stop-grad | sobre z′_ξ (gradiente só em θ) | §3.1, Fig. 2 |
 | Target EMA | ξ ← τξ + (1−τ)θ após cada passo | Eq. 1 |
 | Schedule de τ | τ = 1 − (1 − τ_base)·(cos(πk/K) + 1)/2, com **τ_base = 0,996** → 1 | §3.3; `schedules.target_ema` |
-| Presets de τ_base por orçamento | 40 ép.: 0,97; 100: 0,99; 300: 0,99; 1000: 0,996 | `configs/byol.py` (`_EMA_PRESETS`) |
+| Presets de τ_base por orçamento | 40 ép.: 0,97; 100: 0,99; 300: 0,99; 1000: 0,996 | `experiments/training/lightning/byol.py` (`_EMA_PRESETS`) |
 | Encoder | ResNet-50 v1 pós-ativação; y = saída do avg-pool final (2048) | §3.3 |
 | Projetor g | Linear(2048 → **4096**) → **BN** → ReLU → Linear(4096 → **256**), sem BN na saída | §3.3 |
 | Predictor q | mesma arquitetura: Linear(256 → 4096) → BN → ReLU → Linear(4096 → 256), só na online | §3.3; `predictor_hidden_size=4096` |
-| BN | decay 0,9, eps 1e-5, **sincronizado entre réplicas**. A target roda com `is_training=True` (estatísticas do batch) | `configs/byol.py` (`bn_config`); `loss_fn` |
+| BN | decay 0,9, eps 1e-5, **sincronizado entre réplicas**. A target roda com `is_training=True` (estatísticas do batch) | `experiments/training/lightning/byol.py` (`bn_config`); `loss_fn` |
 | Augmentações T / T′ | RRC área [0,08, 1], razão log-uniforme [3/4, 4/3], **bicúbica** 224; flip 0,5; jitter de cor p = 0,8 (brilho 0,4, contraste 0,4, saturação 0,2, hue 0,1, **ordem aleatória**); grayscale p = 0,2 (luma 0,2989/0,5870/0,1140); blur p = **1,0 / 0,1** (kernel 23 × 23 para 224, isto é, lado/10; σ ∈ [0,1, 2,0]); solarize p = **0 / 0,2** (x se x < 0,5, senão 1 − x); normalização ImageNet após as augmentações | App. B, Tab. 6; `augmentations.augment_config` |
 | Otimizador | **LARS**, momentum 0,9, η (trust) = 1e-3. **Viés e BN fora da adaptação LARS e do wd** | §3.3; `optimizers.exclude_bias_and_norm` |
 | lr | base **0,2** × bs/256; warm-up linear de **10 ép.**; cosseno até **0** (sem `min_lr`) | §3.3; `schedules.learning_schedule` |
-| Presets de lr | 40 / 100 ép.: 0,45; 300: 0,3; 1000: 0,2 | `configs/byol.py` (`_LR_PRESETS`) |
+| Presets de lr | 40 / 100 ép.: 0,45; 300: 0,3; 1000: 0,2 | `experiments/training/lightning/byol.py` (`_LR_PRESETS`) |
 | Weight decay | **1,5e-6** (1000 ép.); 1e-6 para ≤ 300 ép.; constante | §3.3; `_WD_PRESETS` |
 | Batch | **4096** (512 núcleos TPU v3) | §3.3 |
 | Batch 512 | lr base **0,4**, τ_base **0,9995**, wd 1,5e-6, 1000 ép. → 73,7 % | App. G |
@@ -68,7 +68,7 @@ Ablações que justificam as regras (300 ép.; §5 e App. F): target constante e
 ## Divergências e o que falta
 
 **Entre o artigo e o código oficial:** são coerentes nos pontos centrais. Notas:
-1. O lr e o τ_base dependem do orçamento de épocas (presets no `configs/byol.py`). O texto principal cita só 0,2 / 0,996 (1000 ép.), e as ablações usam 0,3 / 0,99 (300 ép.).
+1. O lr e o τ_base dependem do orçamento de épocas (presets no `experiments/training/lightning/byol.py`). O texto principal cita só 0,2 / 0,996 (1000 ép.), e as ablações usam 0,3 / 0,99 (300 ép.).
 2. O blur do código usa kernel ≈ lado/10 (`blur_divider=10`). O texto fala em 23 × 23 para 224, o que é consistente.
 3. O texto não menciona o classificador linear online de monitoramento, que é só log (stop-grad) e não altera o encoder.
 4. O BN da target em modo train é um detalhe que aparece só no código.

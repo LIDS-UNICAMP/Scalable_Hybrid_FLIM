@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ga_search.progressive_genetics import (
+from architecture_search.strategies.progressive_nas.progressive_genetics import (
     ArchitectureOperators, EvaluationCache, GeneticSearch, first_changed_prefix,
     validate_genome,
 )

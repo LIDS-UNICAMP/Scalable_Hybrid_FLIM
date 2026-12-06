@@ -14,8 +14,8 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.backbones import morphisms as MO  # noqa: E402
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
+from architectures.backbones import morphisms as MO  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_growth_fix4 import _tiny  # noqa: E402

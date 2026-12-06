@@ -13,12 +13,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ga_search.backbones import morphisms as MO  # noqa: E402
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
-from ga_search.modehb import ssl_trainers as T  # noqa: E402
-from ga_search.modehb.external_seed import ElementProtect  # noqa: E402
-from ga_search.modehb.local_ae import train_local_ae  # noqa: E402
-from ga_search.modehb.run_search import _NullRun  # noqa: E402
+from architectures.backbones import morphisms as MO  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.strategies.modehb import ssl_trainers as T  # noqa: E402
+from architecture_search.strategies.modehb.external_seed import ElementProtect  # noqa: E402
+from architecture_search.strategies.modehb.local_ae import train_local_ae  # noqa: E402
+from architecture_search.strategies.modehb.run_search import _NullRun  # noqa: E402
 from test_growth_v31_covgate import _tiny, _x  # noqa: E402
 
 

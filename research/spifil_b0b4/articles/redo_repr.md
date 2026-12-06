@@ -1,7 +1,7 @@
 # Reinicialização de filtros (ReDo / RePr / Shrink-and-Perturb) — regras fiéis aos artigos
 
 > Fontes lidas (17/11/2026): ReDo arXiv:2302.12902 (ar5iv) + código oficial `google/dopamine/dopamine/labs/redo/weight_recyclers.py`; RePr arXiv:1811.07275 (ar5iv); Shrink-and-Perturb arXiv:1910.08475 (ar5iv).
-> Código comparado: `ga_search/modehb/init.py` L291–340 (`kernel_diagnostics`: `filter_redundancy`, `dead_fraction`), chamado por `run_search.py::_log_init_diag` (L1043–1060). Hoje o repo **só mede**; não existe reinicialização de filtros em `ga_search/` nem `flim/`.
+> Código comparado: `architecture_search/strategies/modehb/init.py` L291–340 (`kernel_diagnostics`: `filter_redundancy`, `dead_fraction`), chamado por `run_search.py::_log_init_diag` (L1043–1060). Hoje o repo **só mede**; não existe reinicialização de filtros em `ga_search/` nem `architectures/spifil/`.
 
 ---
 
@@ -80,7 +80,7 @@ Princípio do projeto: "backprop soma ao SPiFiL, nunca desfaz". As três técnic
 1. **ReDo-SPiFiL (dormentes):**
    - Score ReDo (τ = 0.1) em minibatch de treino, pós-ativação, a cada F passos de AE/SSL (F = 1000 do paper; com poucos passos por fidelidade, F = 1 vez por época).
    - **Entrada:** re-ajustar os filtros dormentes com SPiFiL sobre o prefixo congelado atual (`spifil_ops.fit_dense` com `ExactBudgetAllocator` pedindo só n_dormentes filtros), sorteando patches de superpixels **diferentes** dos já usados (outra semente / regiões onde o banco atual responde menos). Bias = −(K·μ_patch) (regra SPiFiL).
-   - **Escala:** copiar a norma média dos filtros vivos (ReDo Fig. 23 diz que escalar pela norma média ≈ aleatório; é a mesma regra do `fill_random`, `flim/spifil.py` L944–950).
+   - **Escala:** copiar a norma média dos filtros vivos (ReDo Fig. 23 diz que escalar pela norma média ≈ aleatório; é a mesma regra do `fill_random`, `architectures/spifil/spifil.py` L944–950).
    - **Saída:** zerar os pesos da camada seguinte que leem esses canais ⇒ função idêntica no passo 0 (morfismo), o que respeita o princípio.
    - Resetar Adam nas posições.
 2. **RePr-SPiFiL (redundantes):**

@@ -3,7 +3,7 @@ import sys, json, math, time, tempfile, collections, warnings
 warnings.filterwarnings("ignore")
 REPO = sys.argv[1]; sys.path.insert(0, REPO)
 import numpy as np, yaml
-from ga_search.modehb import modehb as M, strata as S, run_search as RS
+from architecture_search.strategies.modehb import modehb as M, strata as S, run_search as RS
 M.OOM_RETRY_SLEEP_S = 0
 B = [("B0", 3e5), ("B1", 8e5), ("B2", 1.5e6), ("B3", 3e6), ("B4", 5.5e6)]
 def band(p): return next((n for n, hi in B if p <= hi), ">cap")
@@ -53,6 +53,6 @@ def run(cfg_path, label, brackets, scale):
                                        if j["status"] == "ok" and j["fidelity"] == m.fidelities[-1]), default=None)}
     print(json.dumps(res), flush=True)
     return res
-r = [run(f"{REPO}/ga_search/config/modehb/search_v3.yaml", "v3", 3, 1.0),
-     run(f"{REPO}/ga_search/config/modehb/search_v4.yaml", "v4", 3, 1.0)]
+r = [run(f"{REPO}/experiments/architecture_search/search_spaces/modehb/search_v3.yaml", "v3", 3, 1.0),
+     run(f"{REPO}/experiments/architecture_search/search_spaces/modehb/search_v4.yaml", "v4", 3, 1.0)]
 json.dump(r, open(sys.argv[2], "w"), indent=1)

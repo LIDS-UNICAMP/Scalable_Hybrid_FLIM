@@ -1,4 +1,4 @@
-"""Tests for ga_search/modehb/ssl_trainers.py (CPU, tiny)."""
+"""Tests for architecture_search/strategies/modehb/ssl_trainers.py (CPU, tiny)."""
 import math
 
 import pytest
@@ -6,8 +6,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from ga_search.modehb import ssl_trainers
-from ga_search.modehb.ssl_trainers import (
+from architecture_search.strategies.modehb import ssl_trainers
+from architecture_search.strategies.modehb.ssl_trainers import (
     make_views, method_name, nt_xent, split_param_groups, train_global_ssl,
 )
 
@@ -39,7 +39,7 @@ class TinyHead(nn.Module):
 
 def _head():
     try:
-        from ga_search.modehb.pooling_head import EmbeddingHead
+        from architecture_search.strategies.modehb.pooling_head import EmbeddingHead
         return EmbeddingHead(6, 1280, "gap")
     except Exception:
         return TinyHead()

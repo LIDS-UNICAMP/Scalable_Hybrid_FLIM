@@ -23,7 +23,7 @@ chamada de funcao, sem os.environ, sem leitura de disco.
 
 Nomes globais (DATASETS, PERCENTAGES, METRICS) vivem em core.constants e aqui sao
 apenas reexportados — nunca redefinidos (anti-shadowing). Local nao importa de
-outro local: este arquivo NAO importa eval/constants.py.
+outro local: este arquivo NAO importa evaluation/constants.py.
 """
 
 from core.constants import DATASETS, METRICS, PERCENTAGES
@@ -124,5 +124,5 @@ METRIC_LABELS: dict[str, str] = {
 #   familia, 1 consumidor, escolha do 9o tom justificada em comentario no proprio arquivo.
 # STAGE_COLORS em tools/plot_partial_train_spifil_hybrid.py:213 — paleta por estagio; o
 #   comentario em plot_continuity_spifil_hybrid.py:70 diz que uma nao serve para a outra.
-# INIT_LINE_STYLE fica em eval/constants.py (consumidor src/evaluate/eval_plotter.py:45);
+# INIT_LINE_STYLE fica em evaluation/constants.py (consumidor src/evaluate/eval_plotter.py:45);
 #   INIT_STYLE de src/utils/plot_svm_results.py:51 e o mesmo hex sem "trunc_normal".

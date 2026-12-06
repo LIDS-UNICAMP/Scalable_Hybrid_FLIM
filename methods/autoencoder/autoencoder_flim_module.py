@@ -118,8 +118,8 @@ from methods.autoencoder.autoencoder_flim import AutoEncoderFLIM
 # `AutoEncoderFLIM.embed` was mathematically identical to it (conv1→conv2→conv3, global
 # average pool, flatten), and two identical implementations are one drift away from
 # disagreeing. Importing it also means `evaluate.EMBED_MODE` governs the probe for free.
-# ponytail: _encode_pooled sem casa na arvore; vai para eval/ quando E-EVAL rodar
-from eval.svm import EMBED_MODES, _encode_pooled
+# ponytail: _encode_pooled sem casa na arvore; vai para evaluation/ quando E-EVAL rodar
+from core.embedding import EMBED_MODES, _encode_pooled
 
 _log = logging.getLogger(__name__)
 
@@ -362,7 +362,7 @@ class AutoEncoderFlimModule(pl.LightningModule):
         # `scripts/spifil_grow.py`) chegar ate aqui em vez de ser trocada por 3 camadas.
         #
         # MA-06: o parse do arch, o override de canais e o load dos pesos FLIM saem daqui e
-        # entram em `AutoEncoderFLIM`, que os pega por `flim.build` — a unica fronteira do
+        # entram em `AutoEncoderFLIM`, que os pega por `architectures.spifil.build` — a unica fronteira do
         # pacote. A ORDEM e a mesma de antes (pesos FLIM dentro do encoder ANTES de
         # `_flim_ref` e ANTES de qualquer politica de congelamento), entao nada muda.
         self.model = AutoEncoderFLIM(
@@ -372,8 +372,8 @@ class AutoEncoderFlimModule(pl.LightningModule):
             in_channels=in_channels,
             out_size=(image_size, image_size),
         )
-        # [3, 24, 32, 48] — os canais REAIS, lidos de volta do arch que `flim.build` ja
-        # sobrescreveu com a contagem de kernels dos `conv{n}-bias.txt` (flim/arch.py:71-76).
+        # [3, 24, 32, 48] — os canais REAIS, lidos de volta do arch que `architectures.spifil.build` ja
+        # sobrescreveu com a contagem de kernels dos `conv{n}-bias.txt` (architectures/spifil/arch.py:71-76).
         # Mesmo valor que `get_actual_channels_from_weights` devolvia aqui, sem furar a
         # fronteira do pacote `flim`; e a mesma conta que resnet_decoder.py:69-72 faz sobre
         # este mesmo arch. `channels` continua publico: o `run_metadata.json` e o
@@ -463,7 +463,7 @@ class AutoEncoderFlimModule(pl.LightningModule):
         # grown FLIM layer, leaving only the new decoder block learning. Order is the rule.
         if freeze_spifil_layer:
             # Last block only = the grafted SPiFiL layer. `Encoder.__init__` registers each
-            # block both in `.blocks` and as `.conv{n}` (flim/encoder.py:90-91), and both
+            # block both in `.blocks` and as `.conv{n}` (architectures/spifil/encoder.py:90-91), and both
             # names point at the SAME Parameter objects, so freezing through one reaches both.
             last = self.model.encoder.blocks[f"conv{self.model.encoder.n_layers}"]
             for p in last.parameters():

@@ -6,10 +6,10 @@ import pytest
 import torch
 
 import _helpers as H
-from ga_search.hmodehb import bk as BK
-from ga_search.hmodehb import fitness_v2 as FV
-from ga_search.hmodehb import run_hsearch as R
-from ga_search.modehb import strata as S
+from architecture_search.strategies.hmodehb import bk as BK
+from architecture_search.strategies.hmodehb import fitness_v2 as FV
+from architecture_search.strategies.hmodehb import run_hsearch as R
+from architecture_search.strategies.modehb import strata as S
 
 
 # ---------------------------------------------------------------- B0-B4
@@ -51,7 +51,7 @@ def test_arm_c_and_missing_arms_refused(tmp_path):
         R.load_hconfig("D", "remote_sensing", 42)
     with pytest.raises(ValueError):
         R.load_hconfig("Z", "remote_sensing", 42)
-    from ga_search.hmodehb.hsearch import HMODEHB
+    from architecture_search.strategies.hmodehb.hsearch import HMODEHB
     cfg = H.search_cfg("A")
     with pytest.raises(NotImplementedError):
         HMODEHB({**cfg["search"], "pnas_cs": {"enabled": True}}, H.FakeEval(tmp_path), tmp_path, arm="C",
@@ -62,7 +62,7 @@ def test_protected_promotions_cover_bk():
     sc = S.strat_config(BK.stratified_block())
     rng = np.random.default_rng(0)
     cands = [{"F": rng.random(2).tolist(), "stratum": BK.BK_NAMES[i % 5], "slope": None} for i in range(15)]
-    from ga_search.modehb.modehb import select_promotions
+    from architecture_search.strategies.modehb.modehb import select_promotions
     idx = S.stratified_promotions(cands, 5, sc, lambda F, k: select_promotions(F, k))
     assert sorted(cands[i]["stratum"] for i in idx) == list(BK.BK_NAMES)       # 1 quota por B_k
     idx = S.stratified_promotions(cands[:3], 2, sc, lambda F, k: select_promotions(F, k), counts={"B0": 5})
@@ -135,8 +135,8 @@ def test_finalize_nan_raises(kw):
 
 
 def _hev(monkeypatch, calls):
-    from ga_search.hmodehb.hevaluate import HEvaluator
-    from ga_search.modehb import supervised_fitness as SF
+    from architecture_search.strategies.hmodehb.hevaluate import HEvaluator
+    from architecture_search.metrics import svm_fitness as SF
     ev = HEvaluator.__new__(HEvaluator)
     ev.sv2 = FV.validate_eval({**BASE_EV, "svm_fitness": {**BASE_EV["svm_fitness"], "max_train": 77}})
     ev.svm_train_y, ev.val_y, ev.seed = torch.tensor([0, 1, 0, 1]), torch.tensor([0, 1]), 3
@@ -154,7 +154,7 @@ def test_hevaluator_svm_call_is_orig(monkeypatch):
 
 
 def test_hevaluator_refuses_small_embedding(monkeypatch):
-    from ga_search.hmodehb.hevaluate import EmbedDimError
+    from architecture_search.strategies.hmodehb.hevaluate import EmbedDimError
     ev = _hev(monkeypatch, [])
     with pytest.raises(EmbedDimError):
         ev._svm_score(np.zeros((4, 48)), np.zeros((2, 48)))
@@ -163,7 +163,7 @@ def test_hevaluator_refuses_small_embedding(monkeypatch):
 
 
 def test_hevaluator_refuses_subsampled_val_and_cov_ruler(tmp_path):
-    from ga_search.hmodehb.hevaluate import HEvaluator
+    from architecture_search.strategies.hmodehb.hevaluate import HEvaluator
     cfg = H.search_cfg("A")
     with pytest.raises(FV.FitnessConfigError):
         HEvaluator({**cfg, "data": {**cfg["data"], "val_max_samples": 512}}, tmp_path)

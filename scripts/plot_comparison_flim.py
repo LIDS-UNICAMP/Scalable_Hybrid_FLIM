@@ -63,7 +63,7 @@ if _ROOT_STR not in sys.path:
 
 import pandas as pd
 
-from eval.eval_plotter import plot_method_comparison, plot_merge_comparison
+from evaluation.eval_plotter import plot_method_comparison, plot_merge_comparison
 
 # ── PROCEDÊNCIA DE CADA CURVA (de onde vem cada valor / cada CSV) ─────────────
 # Toda curva sai de  artifacts/normalized/unified_svm_comparison.csv, montado por
@@ -100,7 +100,7 @@ from eval.eval_plotter import plot_method_comparison, plot_merge_comparison
 #   ver  metrics_distillation/data_provenance.md
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Rotulo, cor, ordem e filtro da legenda: configs/eval/plots.yaml.
+# Rotulo, cor, ordem e filtro da legenda: experiments/training/lightning/eval/plots.yaml.
 # So entra na curva o experimento que casa com algum `name` de la.
 
 

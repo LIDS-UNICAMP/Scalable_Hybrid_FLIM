@@ -33,7 +33,7 @@ queda do crescimento aparece --- e ela acontece ANTES de o estagio treinar qualq
 Reusa ``load``, ``aggregate`` e a paleta do modulo irmao: uma fonte de dados, uma paleta.
 
 ``by="stage"`` e um eixo OUTRO, nao uma troca de fonte do caminho acima: le o CSV do
-avaliador (``eval/growth_stages.py``), que tem uma linha final por
+avaliador (``evaluation.evaluators.growth_stages.py``), que tem uma linha final por
 ``(familia, estagio, dataset, split)`` e nenhuma coluna ``epoch``. O eixo X passa a ser o
 estagio e cada FAMILIA (grid4, g5_in_feature, g5_in_image, ...) vira uma linha no mesmo
 eixo. Atencao ao que muda junto com o eixo: aquele CSV pontua no TESTE, a serie por epoca
@@ -340,7 +340,7 @@ def plot_continuity(config=None,
     agora e responsabilidade de quem chama.
     """
     # Listas nascem aqui, nao na assinatura: default mutavel e compartilhado entre
-    # chamadas. Mesmo padrao de eval/growth_stages.py:406.
+    # chamadas. Mesmo padrao de evaluation/evaluators/growth_stages.py:406.
     if family is None:
         family = ["grid4"]
     if pct is None:
@@ -377,10 +377,10 @@ def plot_continuity(config=None,
             # Este plot NUNCA fala com o W&B no modo `stage`: quem sabe montar o CSV de
             # validacao e o avaliador, e ele e a UNICA implementacao da agregacao — dois
             # `stage_agg="best"` em lugares diferentes divergiriam no primeiro empate.
-            from eval.growth_stages import _wandb_val
+            from evaluation.evaluators.growth_stages import _wandb_val
             # Ele le `args.pct` como ESCALAR (um CSV por porcentagem); aqui `pct` e lista.
             # O objeto trocado resolve sem tocar na assinatura de la. Sao exatamente os 9
-            # atributos que `_wandb_val` (eval/growth_stages.py:271) le — nada alem disso
+            # atributos que `_wandb_val` (evaluation/evaluators/growth_stages.py:271) le — nada alem disso
             # atravessa, entao o contrato fica visivel neste lado.
             _wandb_val(SimpleNamespace(
                 allow_missing_runs=args.allow_missing_runs, dataset=args.dataset,

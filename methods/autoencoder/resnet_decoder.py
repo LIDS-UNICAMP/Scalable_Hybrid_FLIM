@@ -27,7 +27,7 @@ import e nenhuma de numero:
 2. A lista de canais e montada aqui a partir do proprio dict do arch, em vez de
    vir de ``get_channels_from_arch``. A fronteira do pacote ``flim`` so permite
    ``from flim import build``, e ``get_channels_from_arch`` vive em
-   flim/arch.py:45 — a conta e a mesma, linha por linha.
+   architectures/spifil/arch.py:45 — a conta e a mesma, linha por linha.
 """
 
 from __future__ import annotations

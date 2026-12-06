@@ -32,7 +32,7 @@ A serie 3 e opcional: se `eval_48d_norm_off.csv` nao existir, ela some e o
 grafico sai com as duas primeiras, identicas as de antes.
 
 Le e escreve apenas dentro de artifacts/plots/comparacao_flim_protocolo_original/.
-Nao toca em src/, scripts/, configs/ nem em CSV registrado.
+Nao toca em src/, scripts/, experiments/training/lightning/ nem em CSV registrado.
 
 Uso:
     conda run -n scalable_FLIM python -m analysis.plots.plot_comparacao_flim_protocolo

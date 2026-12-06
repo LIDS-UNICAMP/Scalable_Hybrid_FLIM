@@ -10,7 +10,7 @@ from scipy.spatial.distance import cdist
 class ParallelDBCVTests(unittest.TestCase):
     def test_mst_nodes_and_edges_identical_with_ties(self):
         from hdbscan.validity import internal_minimum_spanning_tree
-        from ga_search.progressive_dbcv import fast_internal_minimum_spanning_tree
+        from architecture_search.strategies.progressive_nas.progressive_dbcv import fast_internal_minimum_spanning_tree
         rng = np.random.default_rng(51)
         matrices = []
         for n in (2, 3, 16, 100):
@@ -26,7 +26,7 @@ class ParallelDBCVTests(unittest.TestCase):
 
     def test_default_dbcv_scalar_identical_multiple_dimensions_and_noise(self):
         from hdbscan.validity import validity_index
-        from ga_search.progressive_dbcv import parallel_validity_index
+        from architecture_search.strategies.progressive_nas.progressive_dbcv import parallel_validity_index
         rng = np.random.default_rng(82)
         for dimension in (2, 16, 1280):
             x = np.r_[rng.normal(-5, .5, (24, dimension)),
@@ -41,7 +41,7 @@ class ParallelDBCVTests(unittest.TestCase):
 
     def test_precomputed_gapped_labels_and_fallback(self):
         from hdbscan.validity import validity_index
-        from ga_search.progressive_dbcv import parallel_validity_index
+        from architecture_search.strategies.progressive_nas.progressive_dbcv import parallel_validity_index
         rng = np.random.default_rng(19)
         x = np.r_[rng.normal(-5, .1, (15, 4)), rng.normal(5, .1, (17, 4))]
         labels = np.r_[np.zeros(15, int), np.full(17, 2)]

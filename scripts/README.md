@@ -21,7 +21,7 @@ O cabeçalho de `constants.py` documenta o que **não** foi unificado e por quê
 
 **Duas armadilhas ao usar `constants.py`:**
 
-1. **`autoencoder_flim_ray.py` insere o próprio diretório no `sys.path`** antes de importar de `constants`. Isso é obrigatório: quatro arquivos de fora (`src/evaluate/eval_avg_pooling_48d.py`, `src/evaluate/eval_svm_flim_flatten.py`, `src/evaluate/svm_real_flim.py`, `tools/check_probe_matches_evaluator.py`) importam `_arch_json`/`_flim_weights_path` dele, e nesse caminho o `sys.path[0]` é a raiz do repo, não `scripts/`. Não remova aquele bloco.
+1. **`autoencoder_flim_ray.py` insere o próprio diretório no `sys.path`** antes de importar de `constants`. Isso é obrigatório: quatro arquivos de fora (`evaluation/evaluators/svm_variants/eval_avg_pooling_48d.py`, `evaluation/evaluators/svm_variants/eval_svm_flim_flatten.py`, `evaluation/evaluators/svm_variants/svm_real_flim.py`, `analysis/checks/check_probe_matches_evaluator.py`) importam `_arch_json`/`_flim_weights_path` dele, e nesse caminho o `sys.path[0]` é a raiz do repo, não `scripts/`. Não remova aquele bloco.
 2. **Não use uma *função* de `constants.py` dentro de um corpo `@ray.remote`.** O cloudpickle serializa função por referência e o worker não tem `scripts/` no path — `ModuleNotFoundError: No module named 'constants'`. Valores simples (`str`, `int`, `dict`) são copiados por valor e passam sem problema. Isso já quebrou uma vez, em `retry_protozoan_experiment.run_ssl_experiment`.
 
 ---
@@ -103,7 +103,7 @@ Flags comuns: `--datasets --splits --percentages --num-gpus --max-concurrent-per
 
 ⚠️ **`--dry-run` reescreve o manifest.** O caminho de dry-run chama `_write_manifest([], skipped, ...)`, então `artifacts/*/run_manifest*.csv` fica só com o cabeçalho. Os manifests não são versionados; se o histórico importar, copie antes.
 
-⚠️ **`retry_protozoan_experiment.py --dry-run` reescreve 9 YAML** em `configs/model/` antes de checar o flag, porque `_ensure_protozoan_model_configs()` roda primeiro. Os arquivos atuais apontam para `/dados/home/moliveira/scalable_FLIM_self_supervised/`, um checkout diferente — rodar o dry-run sobrescreve isso.
+⚠️ **`retry_protozoan_experiment.py --dry-run` reescreve 9 YAML** em `experiments/training/lightning/model/` antes de checar o flag, porque `_ensure_protozoan_model_configs()` roda primeiro. Os arquivos atuais apontam para `/dados/home/moliveira/scalable_FLIM_self_supervised/`, um checkout diferente — rodar o dry-run sobrescreve isso.
 
 ## Status e auditoria
 

@@ -1,17 +1,10 @@
 {
   "entity": "ophira-ai",
   "project": "phd_thesis_grid4",
-  "updated_at": "2026-08-30T20:07:03.413695Z",
+  "updated_at": "2026-12-05T20:08:05.263505Z",
   "runs": {
-    "30oc0utv": {
-      "name": "spifil_growth_larvae_split1_pct5_stage1",
-      "created_at": "2026-08-22T18:02:21Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
-    "5k2hggdu": {
-      "name": "spifil_growth_eggs_split2_pct50_stage1",
+    "mwswh217": {
+      "name": "spifil_growth_eggs_split3_pct50_stage1",
       "created_at": "2026-08-22T18:02:21Z",
       "state": "finished",
       "config": {},
@@ -24,8 +17,22 @@
       "config": {},
       "summary": {}
     },
-    "mwswh217": {
-      "name": "spifil_growth_eggs_split3_pct50_stage1",
+    "zvlhwyfc": {
+      "name": "spifil_growth_eggs_split1_pct5_stage1",
+      "created_at": "2026-08-22T18:02:21Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "5k2hggdu": {
+      "name": "spifil_growth_eggs_split2_pct50_stage1",
+      "created_at": "2026-08-22T18:02:21Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "30oc0utv": {
+      "name": "spifil_growth_larvae_split1_pct5_stage1",
       "created_at": "2026-08-22T18:02:21Z",
       "state": "finished",
       "config": {},
@@ -33,13 +40,6 @@
     },
     "tz87zwjt": {
       "name": "spifil_growth_larvae_split1_pct50_stage1",
-      "created_at": "2026-08-22T18:02:21Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
-    "zvlhwyfc": {
-      "name": "spifil_growth_eggs_split1_pct5_stage1",
       "created_at": "2026-08-22T18:02:21Z",
       "state": "finished",
       "config": {},
@@ -598,15 +598,15 @@
       "config": {},
       "summary": {}
     },
-    "kusudoqe": {
-      "name": "spifil_growth_g5_in_feature_eggs_split1_pct5_stage1",
+    "nolkjp13": {
+      "name": "spifil_growth_g5_in_feature_eggs_split3_pct5_stage1",
       "created_at": "2026-08-24T20:14:29Z",
       "state": "finished",
       "config": {},
       "summary": {}
     },
-    "nolkjp13": {
-      "name": "spifil_growth_g5_in_feature_eggs_split3_pct5_stage1",
+    "kusudoqe": {
+      "name": "spifil_growth_g5_in_feature_eggs_split1_pct5_stage1",
       "created_at": "2026-08-24T20:14:29Z",
       "state": "finished",
       "config": {},
@@ -615,20 +615,6 @@
     "e1g78360": {
       "name": "spifil_growth_g5_in_feature_eggs_split2_pct50_stage1",
       "created_at": "2026-08-24T20:14:38Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
-    "15dswmzh": {
-      "name": "spifil_growth_g5_in_image_eggs_split1_pct50_stage1",
-      "created_at": "2026-08-24T20:15:01Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
-    "d9ukwbg8": {
-      "name": "spifil_growth_g5_in_image_eggs_split3_pct5_stage1",
-      "created_at": "2026-08-24T20:15:01Z",
       "state": "finished",
       "config": {},
       "summary": {}
@@ -642,6 +628,20 @@
     },
     "vjhe45jn": {
       "name": "spifil_growth_g5_in_image_eggs_split1_pct5_stage1",
+      "created_at": "2026-08-24T20:15:01Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "15dswmzh": {
+      "name": "spifil_growth_g5_in_image_eggs_split1_pct50_stage1",
+      "created_at": "2026-08-24T20:15:01Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "d9ukwbg8": {
+      "name": "spifil_growth_g5_in_image_eggs_split3_pct5_stage1",
       "created_at": "2026-08-24T20:15:01Z",
       "state": "finished",
       "config": {},
@@ -1431,15 +1431,8 @@
       "config": {},
       "summary": {}
     },
-    "015qz759": {
-      "name": "spifil_growth_g5_head_larvae_split1_pct50_stage1",
-      "created_at": "2026-08-25T17:34:05Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
-    "21m1us7b": {
-      "name": "spifil_growth_g5_head_eggs_split3_pct50_stage1",
+    "mn236tpm": {
+      "name": "spifil_growth_g5_head_larvae_split1_pct5_stage1",
       "created_at": "2026-08-25T17:34:05Z",
       "state": "finished",
       "config": {},
@@ -1452,15 +1445,8 @@
       "config": {},
       "summary": {}
     },
-    "8iblrbty": {
-      "name": "spifil_growth_g5_head_protozoan_split2_pct5_stage1",
-      "created_at": "2026-08-25T17:34:05Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
-    "mn236tpm": {
-      "name": "spifil_growth_g5_head_larvae_split1_pct5_stage1",
+    "wxahcpp5": {
+      "name": "spifil_growth_g5_head_eggs_split2_pct5_stage1",
       "created_at": "2026-08-25T17:34:05Z",
       "state": "finished",
       "config": {},
@@ -1468,6 +1454,27 @@
     },
     "nl49vo2n": {
       "name": "spifil_growth_g5_head_larvae_split3_pct5_stage1",
+      "created_at": "2026-08-25T17:34:05Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "21m1us7b": {
+      "name": "spifil_growth_g5_head_eggs_split3_pct50_stage1",
+      "created_at": "2026-08-25T17:34:05Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "015qz759": {
+      "name": "spifil_growth_g5_head_larvae_split1_pct50_stage1",
+      "created_at": "2026-08-25T17:34:05Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "8iblrbty": {
+      "name": "spifil_growth_g5_head_protozoan_split2_pct5_stage1",
       "created_at": "2026-08-25T17:34:05Z",
       "state": "finished",
       "config": {},
@@ -1487,29 +1494,8 @@
       "config": {},
       "summary": {}
     },
-    "wxahcpp5": {
-      "name": "spifil_growth_g5_head_eggs_split2_pct5_stage1",
-      "created_at": "2026-08-25T17:34:05Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
     "1p16p859": {
       "name": "spifil_growth_g5_head_protozoan_split3_pct5_stage1",
-      "created_at": "2026-08-25T17:34:06Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
-    "a1dtjpwm": {
-      "name": "spifil_growth_g5_head_eggs_split1_pct5_stage1",
-      "created_at": "2026-08-25T17:34:06Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
-    "ahkb3h15": {
-      "name": "spifil_growth_g5_head_larvae_split3_pct50_stage1",
       "created_at": "2026-08-25T17:34:06Z",
       "state": "finished",
       "config": {},
@@ -1529,8 +1515,22 @@
       "config": {},
       "summary": {}
     },
+    "ahkb3h15": {
+      "name": "spifil_growth_g5_head_larvae_split3_pct50_stage1",
+      "created_at": "2026-08-25T17:34:06Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
     "h6ioj6k1": {
       "name": "spifil_growth_g5_head_protozoan_split1_pct5_stage1",
+      "created_at": "2026-08-25T17:34:06Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "zrf5wwik": {
+      "name": "spifil_growth_g5_head_larvae_split2_pct50_stage1",
       "created_at": "2026-08-25T17:34:06Z",
       "state": "finished",
       "config": {},
@@ -1550,8 +1550,8 @@
       "config": {},
       "summary": {}
     },
-    "zrf5wwik": {
-      "name": "spifil_growth_g5_head_larvae_split2_pct50_stage1",
+    "a1dtjpwm": {
+      "name": "spifil_growth_g5_head_eggs_split1_pct5_stage1",
       "created_at": "2026-08-25T17:34:06Z",
       "state": "finished",
       "config": {},
@@ -1858,8 +1858,8 @@
       "config": {},
       "summary": {}
     },
-    "ezfjm9iw": {
-      "name": "spifil_growth_g5_random_eggs_split3_pct5_stage1",
+    "zym7n596": {
+      "name": "spifil_growth_g5_random_eggs_split2_pct5_stage1",
       "created_at": "2026-08-27T22:43:40Z",
       "state": "finished",
       "config": {},
@@ -1872,8 +1872,8 @@
       "config": {},
       "summary": {}
     },
-    "zym7n596": {
-      "name": "spifil_growth_g5_random_eggs_split2_pct5_stage1",
+    "ezfjm9iw": {
+      "name": "spifil_growth_g5_random_eggs_split3_pct5_stage1",
       "created_at": "2026-08-27T22:43:40Z",
       "state": "finished",
       "config": {},
@@ -2201,13 +2201,6 @@
       "config": {},
       "summary": {}
     },
-    "3gulk69b": {
-      "name": "spifil_growth_g5_head_repro_larvae_split2_pct5_stage1",
-      "created_at": "2026-08-28T22:15:37Z",
-      "state": "finished",
-      "config": {},
-      "summary": {}
-    },
     "5d9nizwy": {
       "name": "spifil_growth_g5_head_repro_larvae_split1_pct50_stage1",
       "created_at": "2026-08-28T22:15:37Z",
@@ -2224,6 +2217,13 @@
     },
     "jxxb27rp": {
       "name": "spifil_growth_g5_head_repro_larvae_split3_pct5_stage1",
+      "created_at": "2026-08-28T22:15:37Z",
+      "state": "finished",
+      "config": {},
+      "summary": {}
+    },
+    "3gulk69b": {
+      "name": "spifil_growth_g5_head_repro_larvae_split2_pct5_stage1",
       "created_at": "2026-08-28T22:15:37Z",
       "state": "finished",
       "config": {},

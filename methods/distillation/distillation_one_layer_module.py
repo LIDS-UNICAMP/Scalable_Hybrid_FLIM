@@ -34,7 +34,7 @@ Notas do move (nada aqui muda numero):
 
 * **Encoder.** O parse do ``architecture.json``, a resolucao de canais e a carga dos
   pesos FLIM sairam do ``__init__`` (origem L191-216) e passaram para a porta unica
-  ``flim.build``, ja consumida pelo ``LeJEPAFLIMModel`` (methods/lejepa/lejepa_flim_model.py:48).
+  ``architectures.spifil.build``, ja consumida pelo ``LeJEPAFLIMModel`` (methods/lejepa/lejepa_flim_model.py:48).
   A sequencia e a mesma: monta o encoder, depois aplica o init. Os ``init_weights_*``
   viraram o dicionario ``core.blocks.init.INIT_FNS``, que tem exatamente as tres
   funcoes do if/elif da origem (he, xavier, trunc_normal) e mapeia ``flim``/``random``
@@ -166,7 +166,7 @@ class DistillationOneLayerModule(FrozenTeacherCheckpointMixin, KnnKappaProbeMixi
 
         # ── Student ────────────────────────────────────────────────────────
         # arch_json, canais reais e pesos FLIM sao resolvidos dentro do model,
-        # pela porta unica `flim.build`.
+        # pela porta unica `architectures.spifil.build`.
         self.student = LeJEPAFLIMModel(
             arch_json=arch_json,
             init=encoder_init,

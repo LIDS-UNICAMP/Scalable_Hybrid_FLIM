@@ -1,6 +1,6 @@
 """Progressive extension of the FLIM autoencoder, with spatial 1280-channel heads.
 
-Encoder blocks are supplied by ``flim.progressive.fit_new_block``. This module
+Encoder blocks are supplied by ``architecture_growth.strategies.progressive.fit_new_block``. This module
 never initializes their weights. Checkpoints contain Python modules and must
 only be loaded from trusted experiment files (``weights_only=False``).
 """

@@ -16,10 +16,10 @@ import torch.nn as nn
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.backbones import build as BB  # noqa: E402
-from ga_search.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
-from ga_search.modehb.ops_norm_act import DecorrelatedBatchNorm  # noqa: E402
+from architectures.backbones import build as BB  # noqa: E402
+from architectures.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.strategies.modehb.ops_norm_act import DecorrelatedBatchNorm  # noqa: E402
 
 
 def _rs_like(widths=(24, 24), res=32, seed=0):

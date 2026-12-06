@@ -55,7 +55,7 @@ STATE_GLOBS = [
 ]
 EXTRA = {
     "bundle_pnas_cs_search_state": BUNDLE + "/pnas_cs/search_state.json",
-    "pnas_cs_yaml": ROOT + "/ga_search/config/modehb/pnas_cs.yaml",
+    "pnas_cs_yaml": ROOT + "/experiments/architecture_search/search_spaces/modehb/pnas_cs.yaml",
     "agent6_E0_jsonl": ROOT + "/research/spifil_b0b4/agent6/results/E0_val_jaci_cpu.jsonl",
     "agent6_ckpt_csv": ROOT + "/research/spifil_b0b4/agent6/checkpoints_E0_E8_congelado_20261117_0159.csv",
     "A1b_embed_diag_csv": ROOT + "/research/spifil_b0b4/agent1/parts/A1b_embed_diag.csv",

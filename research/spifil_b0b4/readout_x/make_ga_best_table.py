@@ -2,7 +2,7 @@
 
 base x modelo x leitura (GAP oficial | 2a ordem 4096 | 2a ordem 4096 + TTA8): kappa val, kappa teste,
 F1 teste. Destaque por base: o escolhido pela VALIDACAO (sem olhar o teste); o max-teste aparece so
-como referencia. FMs (regua ORIG, split 1) lidos de ga_search/modehb/reports/all_results_today.md.
+como referencia. FMs (regua ORIG, split 1) lidos de architecture_search/strategies/modehb/reports/all_results_today.md.
 """
 import json, re
 from pathlib import Path
@@ -15,7 +15,7 @@ HEADS = [("gap1280", "GAP oficial"), ("so2_4096_pca", "2a ordem 4096"),
 
 
 def fms():
-    t = (REPO / "ga_search/modehb/reports/all_results_today.md").read_text().splitlines()
+    t = (REPO / "architecture_search/strategies/modehb/reports/all_results_today.md").read_text().splitlines()
     out = {}
     for i, l in enumerate(t):
         m = re.match(r"\*\*FMs congelados \(régua ORIG, pct 100\)\*\* — benchmark `(\w+)`", l)

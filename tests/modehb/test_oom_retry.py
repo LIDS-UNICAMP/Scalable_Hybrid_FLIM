@@ -1,7 +1,7 @@
 """OOM on a shared GPU is retried (not logged as a failed candidate); fatal CUDA errors crash."""
 import pytest
 
-from ga_search.modehb import modehb as M
+from architecture_search.strategies.modehb import modehb as M
 
 
 def _search(fn):
@@ -50,7 +50,7 @@ def test_other_errors_fail_once_and_fatal_cuda_raises():
 
 def test_monitor_retries_errored_keys(tmp_path, monkeypatch):
     import json
-    from ga_search.modehb import monitor_report as MR
+    from architecture_search.strategies.modehb import monitor_report as MR
     f = tmp_path / "t.jsonl"
     rows = [{"key": "a", "test_kappa": 0.5}, {"key": "b", "error": "x"},
             {"key": "c", "error": "x"}, {"key": "c", "error": "x"}, {"key": "c", "error": "x"}]
@@ -60,7 +60,7 @@ def test_monitor_retries_errored_keys(tmp_path, monkeypatch):
 
 
 def test_monitor_fit_sig_by_directory():
-    from ga_search.modehb import monitor_report as MR
+    from architecture_search.strategies.modehb import monitor_report as MR
     assert MR._fit_sig({"config": {}}, "artifacts/modehb_hybrid_C01_final") == "C0.1_kw0.75"
     assert MR._fit_sig({"config": {}}, "artifacts/modehb_hybrid") == "C100_kw1"
     assert MR._fit_sig({"config": {}}, "artifacts/modehb_seeded") == "C100_kw1"
@@ -69,7 +69,7 @@ def test_monitor_fit_sig_by_directory():
 
 def test_monitor_seed43_gets_own_key(tmp_path, monkeypatch):
     import json
-    from ga_search.modehb import monitor_report as MR
+    from architecture_search.strategies.modehb import monitor_report as MR
     root = tmp_path / "artifacts" / "modehb_hybrid"
     for seed in ("seed42", "seed43"):
         d = root / "flowers" / "state" / seed
@@ -85,7 +85,7 @@ def test_monitor_seed43_gets_own_key(tmp_path, monkeypatch):
 
 def test_cpu_thread_cap(monkeypatch):
     import torch
-    from ga_search.modehb import run_search as RS
+    from architecture_search.strategies.modehb import run_search as RS
     before = torch.get_num_threads()
     monkeypatch.setenv("MODEHB_THREADS", "3")
     try:
@@ -109,7 +109,7 @@ def test_cudnn_engine_error_is_retried_like_oom(monkeypatch):
 
 def test_monitor_priority_and_shards(tmp_path, monkeypatch):
     import json
-    from ga_search.modehb import monitor_report as MR
+    from architecture_search.strategies.modehb import monitor_report as MR
     d = tmp_path / "artifacts" / "modehb_hybrid" / "aid" / "state" / "seed42"
     d.mkdir(parents=True)
     jobs = [{"status": "ok", "role": "search", "cand_id": f"c{i:05d}", "fidelity": 5.0, "stratum": st,

@@ -3,7 +3,7 @@
 > Escopo: cabeça/leitura de covariância (bilinear) sobre o último mapa (ou vários mapas) do backbone SPiFiL.
 > Fontes lidas (ar5iv, 17/11/2026): B-CNN arXiv:1504.07889; MPN-COV arXiv:1703.08050; iSQRT-COV arXiv:1712.01034;
 > Compact Bilinear arXiv:1511.06062; complemento usado para a leitura sem treino: Improved B-CNN (Lin & Maji, BMVC 2017, arXiv:1707.06772).
-> Código comparado: `ga_search/modehb/pooling_head.py` (`EmbeddingHead`, `CovReadout`), `research/spifil_b0b4/readout_x/eval_backbone_head.py` (`so2_vector`, `xb_vector`, `PixelMoments`).
+> Código comparado: `architecture_search/strategies/modehb/pooling_head.py` (`EmbeddingHead`, `CovReadout`), `research/spifil_b0b4/readout_x/eval_backbone_head.py` (`so2_vector`, `xb_vector`, `PixelMoments`).
 
 ---
 

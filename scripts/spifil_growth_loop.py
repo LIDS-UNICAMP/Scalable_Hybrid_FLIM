@@ -94,6 +94,7 @@ numero.
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import shlex
@@ -110,7 +111,7 @@ from constants import (ARCH_JSON_FILENAME, BEST_CKPT_FILENAME, CHECKPOINTS_SUBDI
                        KAPPA_TOLERANCE, DEFAULT_CPUS_PER_EXPERIMENT,
                        MODELS_SUBDIR, OMP_ENV_VAR, PERCENTAGES, PROJECT_ROOT,
                        RUN_METADATA_FILENAME, RUN_NAME_PREFIX, SPLITS,
-                       TRAINER_MODULE, train_dir)
+                       PARASITE_DIR, TRAINER_ENTRYPOINT, train_dir)
 
 
 def _exp(args) -> str:
@@ -125,7 +126,7 @@ def _exp(args) -> str:
 
 # O orcamento de epocas e propriedade do protocolo de treino, nao da linha de
 # tmux que por acaso lanca a grade: `max_epochs` e a `patience` do EarlyStopping
-# saem de configs/default.yaml para ninguem digitar numero diferente por engano.
+# saem de experiments/training/lightning/default.yaml para ninguem digitar numero diferente por engano.
 # ponytail: duas chaves de um arquivo conhecido, sem camada de config e sem
 # default de reserva — chave faltando ou renomeada tem que levantar
 # StopIteration/KeyError aqui, no import, em vez de treinar em silencio com
@@ -142,9 +143,20 @@ PATIENCE: int = next(cb["init_args"]["patience"]
 # `max-epochs` e `patience` NAO estao aqui: vem do yaml e vao sempre explicitos.
 # `embed-mode` e a excecao deliberada: tem default proprio (flatten) porque e uma
 # escolha DESTE experimento, e por isso sai sempre explicito no comando filho.
-TRAINER_FWD = ["warmup-epochs", "batch-size", "lr", "num-workers", "image-size",
-               "embed-mode", "svm-probe-every", "log-every-n-steps", "seed",
-               "wandb-project", "wandb-entity"]
+# Flag do laco -> chaves do LightningCLI de training/train.py (o ultimo override vence).
+TRAINER_FWD = {
+    "warmup-epochs": ["model.init_args.warmup_epochs"],
+    "batch-size": ["data.init_args.batch_size"],
+    "lr": ["model.init_args.lr"],
+    "num-workers": ["data.init_args.num_workers"],
+    "image-size": ["data.init_args.image_size", "model.init_args.image_size"],
+    "embed-mode": ["model.init_args.embed_mode"],
+    "svm-probe-every": ["model.init_args.svm_probe_every"],
+    "log-every-n-steps": ["trainer.log_every_n_steps"],
+    "seed": ["seed_everything", "model.init_args.seed"],
+    "wandb-project": ["trainer.logger.init_args.project"],
+    "wandb-entity": ["trainer.logger.init_args.entity"],
+}
 
 # `--image-size` e `--seed` vao para os dois lados: o corte SPiFiL tem que ver a
 # imagem no mesmo tamanho e com a mesma semente que o treino. `--device` tambem
@@ -200,36 +212,41 @@ def _trainer_cmd(args: argparse.Namespace, arm: tuple[str, int, int], gpu: int, 
                  arch: str, weights: str, freeze: bool, init_ckpt: str,
                  head: bool) -> list[str]:
     dataset, split, pct = arm
-    cmd = [sys.executable, "-m", TRAINER_MODULE,
-           "--dataset", dataset,
-           "--split", str(split),
-           "--percentage", str(pct),
-           "--arch-json", arch,
-           "--flim-weights-path", weights,
-           "--run-name", f"{RUN_NAME_PREFIX}_{_exp(args)}_{_tag(arm)}_{name}",
-           "--output-dir", _stage_dir(args, arm, name),
+    long, out = PARASITE_DIR[dataset], _stage_dir(args, arm, name)
+    cmd = [sys.executable, TRAINER_ENTRYPOINT, "fit",
+           "--config", DEFAULT_CONFIG_YAML,
+           "--config", f"experiments/training/lightning/dataset/{long}/split_{split}.yaml",
+           "--config", f"experiments/training/lightning/model/autoencoder/flim/{long}/split_{split}.yaml",
+           f"--data.init_args.percentage={pct}",
+           f"--model.init_args.arch_json={arch}",
+           f"--model.init_args.flim_weights_path={weights}",
+           f"--trainer.logger.init_args.name={RUN_NAME_PREFIX}_{_exp(args)}_{_tag(arm)}_{name}",
+           f"--trainer.default_root_dir={out}",
            # Pinning de GPU por flag, nunca por variavel de ambiente: assim o
            # --dry-run mostra em que GPU cada comando cai e nada depende do shell.
-           "--gpu", str(gpu),
-           # configs/default.yaml e a fonte unica do orcamento — sempre explicito,
-           # para que nenhum filho herde um numero diferente sem querer.
-           "--max-epochs", str(MAX_EPOCHS),
-           "--patience", str(PATIENCE)]
-    if freeze:
-        cmd.append("--freeze-encoder")
+           f"--trainer.devices=[{gpu}]",
+           # experiments/training/lightning/default.yaml e a fonte unica do orcamento.
+           f"--trainer.max_epochs={MAX_EPOCHS}",
+           f"--model.init_args.max_epochs={MAX_EPOCHS}",
+           f"--model.init_args.freeze_encoder_flag={str(freeze).lower()}",
+           # Sem --wandb o filho roda sem logger (como a origem): checkpoints e
+           # run_metadata.json caem direto em <estagio>/.
+           *([f"--trainer.logger.init_args.save_dir={out}"] if args.wandb
+             else ["--trainer.logger=false"])]
     # So o estagio `round{r}_head` pede a Head: os estagios 1 e 2 sao de
-    # reconstrucao e a flag nao pode vazar para eles.
+    # reconstrucao e a chave nao pode vazar para eles.
     if head:
-        cmd.append("--head-finetune")
+        cmd.append("--model.init_args.head_finetune=true")
     if init_ckpt:
-        cmd += ["--init-ckpt", init_ckpt]
-    if args.wandb:
-        cmd.append("--wandb")
+        cmd.append(f"--model.init_args.init_ckpt={init_ckpt}")
     if args.freeze_spifil_layer:
-        cmd.append("--freeze-spifil-layer")
+        cmd.append("--model.init_args.freeze_spifil_layer=true")
     if args.imagenet_norm is not None:
-        cmd.append("--imagenet-norm" if args.imagenet_norm else "--no-imagenet-norm")
-    return cmd + _fwd(args, TRAINER_FWD)
+        v = str(args.imagenet_norm).lower()
+        cmd += [f"--model.init_args.imagenet_norm={v}", f"--data.init_args.imagenet_norm={v}"]
+    return cmd + [f"--{key}={getattr(args, flag.replace('-', '_'))}"
+                  for flag, keys in TRAINER_FWD.items() for key in keys
+                  if getattr(args, flag.replace("-", "_")) is not None]
 
 
 def _grow_cmd(args: argparse.Namespace, arm: tuple[str, int, int], gpu: int, ckpt: str,
@@ -301,7 +318,20 @@ def run_arm(args: argparse.Namespace, arm: tuple[str, int, int], gpu: int) -> di
         rc = run(_trainer_cmd(args, arm, gpu, name, arch, weights, freeze, init_ckpt, head))
         if rc != 0:
             _die(f"{name} saiu com codigo {rc}")
-        return os.path.join(_stage_dir(args, arm, name), CHECKPOINTS_SUBDIR, BEST_CKPT_FILENAME)
+        stage_dir = _stage_dir(args, arm, name)
+        if args.wandb and not args.dry_run:
+            # O WandbLogger grava em <estagio>/<projeto>/<run_id>/; atalhos devolvem
+            # o contrato <estagio>/checkpoints e <estagio>/run_metadata.json.
+            runs = sorted(glob.glob(os.path.join(stage_dir, "*", "*", RUN_METADATA_FILENAME)),
+                          key=os.path.getmtime)
+            if not runs:
+                _die(f"{name}: nenhum {RUN_METADATA_FILENAME} em {stage_dir}")
+            for item in (CHECKPOINTS_SUBDIR, RUN_METADATA_FILENAME):
+                link = os.path.join(stage_dir, item)
+                if os.path.islink(link):
+                    os.remove(link)
+                os.symlink(os.path.join(os.path.dirname(runs[-1]), item), link)
+        return os.path.join(stage_dir, CHECKPOINTS_SUBDIR, BEST_CKPT_FILENAME)
 
     arch, weights = _paths(args, arm)
     try:
@@ -496,7 +526,7 @@ def main() -> None:
     print(f"[loop] {len(ready)} braco(s) prontos, {len(skipped)} pulados no preflight")
     print(f"[loop] {slots} slots = {len(gpu_ids)} gpu(s) {gpu_ids} x "
           f"{args.max_concurrent_per_gpu} braco(s) por gpu")
-    print(f"[loop] configs/default.yaml amarra: --max-epochs {MAX_EPOCHS} --patience {PATIENCE}")
+    print(f"[loop] experiments/training/lightning/default.yaml amarra: --max-epochs {MAX_EPOCHS} --patience {PATIENCE}")
     print(f"[loop] no maximo {len(ready) * per_arm} processos de treino "
           f"({per_arm} por braco: stage1, stage2 e ate {args.max_rounds} rodada(s) "
           f"de {round_stages})")

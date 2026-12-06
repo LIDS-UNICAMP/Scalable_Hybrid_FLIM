@@ -70,8 +70,8 @@ def load_ssl_state(path):
 
 
 def load_split(config_path: str, dataset: str, cache_dir: Path):
-    from ga_search.modehb.run_search import load_config
-    from ga_search.progressive_data import load_data
+    from architecture_search.strategies.modehb.run_search import load_config
+    from architecture_search.strategies.progressive_nas.progressive_data import load_data
     cfg = load_config(config_path, dataset)
     d = {k: v for k, v in cfg["data"].items() if k not in ("ram_cache", "val_max_samples", "drop_last")}
     d.setdefault("seed", cfg["seed"])

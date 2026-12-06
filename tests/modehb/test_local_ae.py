@@ -5,8 +5,8 @@ import pytest
 import torch
 from torch import nn
 
-from ga_search.modehb import local_ae
-from ga_search.modehb.local_ae import effective_rank, train_local_ae
+from architecture_search.strategies.modehb import local_ae
+from architecture_search.strategies.modehb.local_ae import effective_rank, train_local_ae
 
 
 class Rec:

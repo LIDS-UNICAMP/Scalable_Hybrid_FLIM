@@ -1,7 +1,7 @@
 import json, glob, collections, sys, numpy as np
 sys.path.insert(0, "/dados/home/moliveira/Scalable_Hybrid_FLIM")
-from ga_search.modehb import strata as S
-from ga_search.modehb.modehb import nondominated_fronts
+from architecture_search.strategies.modehb import strata as S
+from architecture_search.strategies.modehb.modehb import nondominated_fronts
 DS = ["flowers", "remote_sensing", "ham10000", "aid", "coconut_trees"]
 RUNS = ["modehb_hybrid", "modehb_lemonade", "modehb_seeded", "modehb_lemonade_seeded"]
 B = [("B0",0,300e3),("B1",300e3,800e3),("B2",800e3,1.5e6),("B3",1.5e6,3e6),("B4",3e6,5.5e6)]

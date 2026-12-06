@@ -14,11 +14,11 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.backbones import build as BB  # noqa: E402
-from ga_search.backbones import morphisms as MO  # noqa: E402
-from ga_search.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
-from ga_search.hmodehb import so2_head as SO2  # noqa: E402
+from architectures.backbones import build as BB  # noqa: E402
+from architectures.backbones import morphisms as MO  # noqa: E402
+from architectures.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
+from architecture_search.strategies.hmodehb import so2_head as SO2  # noqa: E402
 
 READOUT_X = ROOT / "research/spifil_b0b4/readout_x"
 
@@ -209,12 +209,12 @@ FL_SMALL = ROOT / "artifacts/modehb_spifil/flowers/state/seed42/candidates/c0000
 
 @pytest.mark.skipif(not (FL_ROOT.exists() and FL_SMALL.exists()), reason="dados/semente de flowers ausentes")
 def test_e2e_v3_flowers_b0_b1_b2(tmp_path):
-    from ga_search.hmodehb import fitness_v2 as FV
+    from architecture_search.strategies.hmodehb import fitness_v2 as FV
     out = tmp_path / "fl"
     ov = ["device=cpu", "wandb.enabled=false", "data.image_size=64", "data.batch_size=16", "data.num_workers=0",
           "train.max_steps_per_epoch=1"]
     cfg = G.build_cfg("flowers", 42, ov, out)
-    g = G.load_growth_config(ROOT / "ga_search/config/hmodehb_b0b4/growth_v3.yaml",
+    g = G.load_growth_config(ROOT / "experiments/architecture_search/search_spaces/hmodehb_b0b4/growth_v3.yaml",
                              ["seeds.top_k=1", "n_parents=1", "n_children=4", "generations=1", "fid_low=1",
                               "fid_high=1", "end_band=B2", "spifil_images_per_class=1", "debug_train=48",
                               "debug_val=32", "test_channel=true", "seeds.external_small=false",
@@ -298,7 +298,7 @@ def test_spifil_genes_and_strict_flag():
 
 
 def test_ssl_trainer_projector_dims_paper():
-    from ga_search.modehb import ssl_trainers as T
+    from architecture_search.strategies.modehb import ssl_trainers as T
     enc = torch.nn.Sequential(torch.nn.Conv2d(3, 8, 3, padding=1), torch.nn.ReLU())
     head = torch.nn.Sequential(torch.nn.AdaptiveAvgPool2d(1), torch.nn.Flatten(), torch.nn.Linear(8, 16))
     x = torch.rand(8, 3, 16, 16)

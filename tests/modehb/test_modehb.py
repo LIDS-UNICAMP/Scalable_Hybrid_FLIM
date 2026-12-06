@@ -1,12 +1,12 @@
-"""CPU tests for ga_search.modehb.modehb (evaluation is mocked; no training)."""
+"""CPU tests for architecture_search.strategies.modehb.modehb (evaluation is mocked; no training)."""
 import hashlib
 import json
 
 import numpy as np
 import pytest
 
-from ga_search.modehb import modehb as M
-from ga_search.modehb.init import spifil_supported
+from architecture_search.strategies.modehb import modehb as M
+from architecture_search.strategies.modehb.init import spifil_supported
 
 
 # ─── encoding / repair ────────────────────────────────────────────────────────
@@ -355,7 +355,7 @@ def test_modehb_channel_space_end_to_end(tmp_path):
 
 import functools
 
-from ga_search.modehb.init import repair_for_spifil
+from architecture_search.strategies.modehb.init import repair_for_spifil
 
 SPACE = {"operator": ["conv", "dwsep", "inception"], "softhebb": [True, False], "kernel": [3, 5, 7],
          "activation": ["relu", "gelu", "silu", "selu"],

@@ -4,7 +4,7 @@ import unittest
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from ga_search.progressive_cpu import cache_loader
+from architecture_search.strategies.progressive_nas.progressive_cpu import cache_loader
 
 
 class FixtureDataset(Dataset):

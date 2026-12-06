@@ -7,11 +7,11 @@ import pytest
 import torch
 import yaml
 
-from ga_search.modehb import modehb as M
-from ga_search.modehb import strata as S
+from architecture_search.strategies.modehb import modehb as M
+from architecture_search.strategies.modehb import strata as S
 
 ROOT = Path(__file__).resolve().parents[2]
-V4 = ROOT / "ga_search/config/modehb/search_v4.yaml"
+V4 = ROOT / "experiments/architecture_search/search_spaces/modehb/search_v4.yaml"
 
 
 def sc():
@@ -129,7 +129,7 @@ def test_failed_never_enters_subpop_v4():
 
 
 def test_split_loader():
-    from ga_search.modehb.run_search import _SplitLoader
+    from architecture_search.strategies.modehb.run_search import _SplitLoader
     dl = torch.utils.data.DataLoader(torch.utils.data.TensorDataset(torch.arange(16.).view(16, 1)), batch_size=8)
     out = list(_SplitLoader(dl, 2))
     assert len(out) == 4 and all(b[0].shape[0] == 4 for b in out)
@@ -143,7 +143,7 @@ def test_so2_readout_matches_reported_reference():
     spec = importlib.util.spec_from_file_location("ebh", ref_p)
     ref = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ref)
-    from ga_search.modehb import so2_readout as R
+    from architecture_search.strategies.modehb import so2_readout as R
     torch.manual_seed(0)
     enc = torch.nn.Sequential(torch.nn.Sequential(torch.nn.Conv2d(3, 96, 3, padding=1), torch.nn.ReLU()),
                               torch.nn.Sequential(torch.nn.Conv2d(96, 120, 3, stride=2, padding=1), torch.nn.ReLU()))
@@ -201,11 +201,11 @@ def test_cap_checked_before_training(tmp_path, monkeypatch):
 
 
 def test_pnas_v4_cap_from_config():
-    from ga_search.modehb import pnas_cs as PC
-    p4 = ROOT / "ga_search/config/modehb/pnas_cs_v4.yaml"
+    from architecture_search.strategies.pnas_cs import pnas_cs as PC
+    p4 = ROOT / "experiments/architecture_search/search_spaces/modehb/pnas_cs_v4.yaml"
     if not p4.exists():
         pytest.skip("pnas_cs_v4.yaml not present")
-    v4, old = yaml.safe_load(p4.read_text()), yaml.safe_load((ROOT / "ga_search/config/modehb/pnas_cs.yaml").read_text())
+    v4, old = yaml.safe_load(p4.read_text()), yaml.safe_load((ROOT / "experiments/architecture_search/search_spaces/modehb/pnas_cs.yaml").read_text())
     pc4 = PC.pnas_config(v4["pnas_cs"])
     assert PC.cap(pc4) == 5_500_000 and PC.level_strata(pc4)["P4"][1] == 5_500_000
     assert PC.level_strata(pc4)["P3"] == PC.level_strata(PC.pnas_config(old["pnas_cs"]))["P3"]   # levels unchanged

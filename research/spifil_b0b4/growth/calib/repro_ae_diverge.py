@@ -11,8 +11,8 @@ from torch import nn
 
 ROOT = Path.cwd()
 sys.path.insert(0, str(ROOT))
-from ga_search.hmodehb import growth_chain as G
-from ga_search.modehb.run_search import split_epochs
+from architecture_search.strategies.hmodehb import growth_chain as G
+from architecture_search.strategies.modehb.run_search import split_epochs
 
 ap = argparse.ArgumentParser()
 ap.add_argument("case")
@@ -28,7 +28,7 @@ CK = {"rs306": "artifacts/modehb_spifil/remote_sensing/state/seed42/candidates/c
 
 out_dir = Path(a.out).with_suffix("")
 cfg = G.build_cfg("remote_sensing", 42, ["device=cpu", "wandb.enabled=false"], out_dir)
-g = G.load_growth_config(ROOT / "ga_search/config/hmodehb_b0b4/growth_v3.yaml", a.gset)
+g = G.load_growth_config(ROOT / "experiments/architecture_search/search_spaces/hmodehb_b0b4/growth_v3.yaml", a.gset)
 t0 = time.time()
 gev = G.GrowthEvaluator(cfg, out_dir / "eval", a.train_n, None, v3=g.get("v3"))
 print("eval pronto", time.time() - t0, len(gev.ev.svm_train_y), flush=True)
@@ -55,10 +55,10 @@ print("filho", res.child.spec.cost.params_total, [L.channels for L in res.child.
       "nfi", json.dumps(nfi.log, default=str)[:600], flush=True)
 
 # ---- mesmo laço do train_child (só a fase AE)
-from ga_search.modehb.external_seed import ElementProtect
-from ga_search.modehb.local_ae import train_local_ae
-from ga_search.modehb import modehb as M
-from ga_search.modehb.run_search import _amp_kw
+from architecture_search.strategies.modehb.external_seed import ElementProtect
+from architecture_search.strategies.modehb.local_ae import train_local_ae
+from architecture_search.strategies.modehb import modehb as M
+from architecture_search.strategies.modehb.run_search import _amp_kw
 
 ev, dev = gev.ev, gev.device
 tr = gev.cfg["train"]

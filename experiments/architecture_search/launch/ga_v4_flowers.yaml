@@ -1,0 +1,7 @@
+# GA v4 em flowers — execucao real na GPU 2; so troca o dataset do ga_v4.yaml.
+#   python -m infrastructure.ray.launch experiments/architecture_search/launch/ga_v4_flowers.yaml
+yaml_s: [ga_v4.yaml]
+name: ga_v4_flowers
+
+runner_args:
+  datasets: [flowers]

@@ -6,10 +6,10 @@
 
 Manifest: lista de pares ou {"pairs": [...]}. Campos por par:
     p0_path, p1_path   checkpoints (MO-DEHB encoder.pt: {"encoder", "head", ...}; ou nn.Module)
-    loader             "modehb" (ga_search.modehb.run_search.load_config + progressive_data.load_data,
+    loader             "modehb" (architecture_search.strategies.modehb.run_search.load_config + progressive_data.load_data,
                        mesmo caminho de svm_on_demand) | "synthetic" (testes)
     dataset, split     ex.: "protozoan", 1
-    opcionais: pair_id, ckpt_loader ("pkg.mod:fn", fn(path) -> (encoder, head|None)), config (yaml do MO-DEHB, padrao ga_search/config/modehb/search.yaml),
+    opcionais: pair_id, ckpt_loader ("pkg.mod:fn", fn(path) -> (encoder, head|None)), config (yaml do MO-DEHB, padrao experiments/architecture_search/search_spaces/modehb/search.yaml),
                percentage, image_size, n_train/n_val/n_classes (synthetic)
 Saidas em --out-dir (padrao reports/lejepa_diagnostics/data/): metrics.csv, layer_metrics.csv,
 texture_metrics.csv. Cada unidade (pair_id, stage) com a mesma impressao digital dos checkpoints
@@ -41,7 +41,7 @@ from research.lejepa_diag.svm_eval import evaluate_svm, public                  
 
 OUT_DEFAULT = REPO / "reports/lejepa_diagnostics/data"
 CSV = {"matrix": "metrics.csv", "layers": "layer_metrics.csv", "texture": "texture_metrics.csv"}
-DEFAULT_CONFIG = "ga_search/config/modehb/search.yaml"
+DEFAULT_CONFIG = "experiments/architecture_search/search_spaces/modehb/search.yaml"
 
 
 # ─── manifest / dados ─────────────────────────────────────────────────────────
@@ -87,8 +87,8 @@ def load_split_data(pair, num_workers=0):
         return _synthetic(pair)
     if pair["loader"] not in ("modehb", "progressive"):
         raise ValueError(f"loader desconhecido {pair['loader']!r} (use modehb|synthetic)")
-    from ga_search.modehb.run_search import load_config
-    from ga_search.progressive_data import load_data
+    from architecture_search.strategies.modehb.run_search import load_config
+    from architecture_search.strategies.progressive_nas.progressive_data import load_data
     cfg = load_config(str(_abs(pair.get("config", DEFAULT_CONFIG))), pair["dataset"])
     d = {k: v for k, v in cfg["data"].items() if k not in ("ram_cache", "val_max_samples", "drop_last")}
     d.update(num_workers=num_workers, seed=cfg["seed"], split=int(pair["split"]))

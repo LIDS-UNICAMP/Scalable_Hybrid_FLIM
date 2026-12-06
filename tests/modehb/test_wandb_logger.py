@@ -1,11 +1,11 @@
-"""Tests for ga_search.modehb.wandb_logger (WANDB_MODE=disabled/offline, HV mocked)."""
+"""Tests for architecture_search.strategies.modehb.wandb_logger (WANDB_MODE=disabled/offline, HV mocked)."""
 import json
 import os
 
 import numpy as np
 import pytest
 
-from ga_search.modehb import wandb_logger as wl
+from architecture_search.strategies.modehb import wandb_logger as wl
 
 
 def _fake_hv2d(points, ref):

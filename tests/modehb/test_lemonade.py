@@ -1,4 +1,4 @@
-"""LEMONADE warm start + network morphisms + Lamarckian inheritance (ga_search/modehb/lemonade.py)."""
+"""LEMONADE warm start + network morphisms + Lamarckian inheritance (architecture_search/strategies/lemonade/lemonade.py)."""
 import functools
 import math
 import types
@@ -10,14 +10,14 @@ import torch
 import yaml
 from torch import nn
 
-from ga_search.modehb import lemonade as LM
-from ga_search.modehb import modehb as M
-from ga_search.modehb import run_search as RS
-from ga_search.modehb import strata as S
-from ga_search.modehb.init import repair_for_spifil
+from architecture_search.strategies.lemonade import lemonade as LM
+from architecture_search.strategies.modehb import modehb as M
+from architecture_search.strategies.modehb import run_search as RS
+from architecture_search.strategies.modehb import strata as S
+from architecture_search.strategies.modehb.init import repair_for_spifil
 
 ROOT = Path(__file__).resolve().parents[2]
-CFG_DIR = ROOT / "ga_search" / "config" / "modehb"
+CFG_DIR = ROOT / "experiments" / "architecture_search" / "search_spaces" / "modehb"
 SPACE = {"operator": ["conv", "dwsep", "inception"], "softhebb": [True, False], "kernel": [3, 5, 7],
          "activation": ["relu", "gelu", "silu", "selu"],
          "norm": ["none", "batch", "zca", "dbn", "batch_zca", "batch_dbn"], "pool": ["none", "max", "avg"],
@@ -69,8 +69,8 @@ def test_absent_or_disabled_is_none():
 
 def test_disabled_is_original_behaviour(tmp_path):
     ev0, ev1 = _Eval(), _Eval()
-    a = M.MODEHB(_cfg(lemonade=False), ev0, tmp_path / "a", spifil_repair=SPIFIL_REPAIR)
-    b = M.MODEHB({**_cfg(lemonade=False), "lemonade": {"enabled": False}}, ev1, tmp_path / "b",
+    a = LM.LemonadeSearch(_cfg(lemonade=False), ev0, tmp_path / "a", spifil_repair=SPIFIL_REPAIR)
+    b = LM.LemonadeSearch({**_cfg(lemonade=False), "lemonade": {"enabled": False}}, ev1, tmp_path / "b",
                  spifil_repair=SPIFIL_REPAIR)
     sa, sb = a.run(), b.run()
     assert a.lemonade is None and b.lemonade is None
@@ -97,7 +97,7 @@ def test_seed_survives_memory_repair(tmp_path):
     c = RS.load_config(CFG_DIR / "search_v3_lemonade.yaml", "remote_sensing", 42,
                        ["search.stratified.memory_budget_gb=20"])
     sc = {**c["search"], "spifil_pool_sizes": [32] * 14}
-    m = M.MODEHB(sc, _Eval(), tmp_path)
+    m = LM.LemonadeSearch(sc, _Eval(), tmp_path)
     pop = m._initial()
     seed = pop[0]
     assert LM.widths(seed) == SEED_B and seed["depth"] == 6
@@ -174,7 +174,7 @@ def test_pick_parent_checkpoint():
 def lem_run(tmp_path_factory):
     out = tmp_path_factory.mktemp("lem")
     ev = _Eval()
-    s = M.MODEHB(_cfg(), ev, out, spifil_repair=SPIFIL_REPAIR)
+    s = LM.LemonadeSearch(_cfg(), ev, out, spifil_repair=SPIFIL_REPAIR)
     return s, s.run(), ev, out
 
 
@@ -203,7 +203,7 @@ def test_search_uses_morphisms_and_inheritance(lem_run):
 
 def test_lemonade_resume_replays_identically(lem_run):
     s, st, _, out = lem_run
-    s2 = M.MODEHB(_cfg(), _Eval(), out, spifil_repair=SPIFIL_REPAIR)
+    s2 = LM.LemonadeSearch(_cfg(), _Eval(), out, spifil_repair=SPIFIL_REPAIR)
     st2 = s2.run(resume=True)
     assert [j["arch_hash"] for j in st2["jobs"]] == [j["arch_hash"] for j in st["jobs"]]
     assert [j.get("inherit") for j in st2["jobs"]] == [j.get("inherit") for j in st["jobs"]]
@@ -222,7 +222,7 @@ class _DS(torch.utils.data.Dataset):
 
 
 def _evaluator(tmp_path, monkeypatch):
-    import ga_search.progressive_data as PD
+    import architecture_search.strategies.progressive_nas.progressive_data as PD
 
     def fake(cfg, out):
         tr, va = _DS(12), _DS(6, off=100)
@@ -243,8 +243,8 @@ def _blk(cin, cout):
 
 
 def test_grow_inherits_prefix_and_fits_only_new_layers(tmp_path, monkeypatch):
-    from ga_search.modehb import init as I
-    from ga_search.modehb import local_ae
+    from architecture_search.strategies.modehb import init as I
+    from architecture_search.strategies.modehb import local_ae
     ev = _evaluator(tmp_path, monkeypatch)
     torch.manual_seed(0)
     parent = nn.Sequential(_blk(3, 4), _blk(4, 6), _blk(6, 8))

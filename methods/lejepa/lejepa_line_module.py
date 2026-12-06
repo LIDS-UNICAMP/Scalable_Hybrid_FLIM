@@ -48,7 +48,7 @@ Origem: src/modules/lejepa_line_module.py:295-297.
 
 Movido de src/modules/lejepa_line_module.py. O parse do ``architecture.json``, a
 resolucao de canais e a carga dos pesos FLIM sairam daqui: vivem atras da porta
-unica ``flim.build``, consumida pelo ``LeJEPAFLIMModel``. As funcoes de init vem
+unica ``architectures.spifil.build``, consumida pelo ``LeJEPAFLIMModel``. As funcoes de init vem
 do dicionario unico ``core.blocks.init.INIT_FNS``.
 """
 from __future__ import annotations
@@ -145,7 +145,7 @@ class LejepaLineModule(LeJEPAFLIMModule):
 
         # -- Build model -------------------------------------------------------
         # arch_json, canais reais e pesos FLIM resolvidos dentro do model pela
-        # porta unica `flim.build`.
+        # porta unica `architectures.spifil.build`.
         self.model = LeJEPAFLIMModel(
             arch_json=arch_json,
             init=encoder_init,
@@ -176,7 +176,7 @@ class LejepaLineModule(LeJEPAFLIMModule):
             )
         elif encoder_init == "flim":
             # Os pesos ja entraram no encoder dentro do LeJEPAFLIMModel, via
-            # flim.build. Nada a carregar aqui.
+            # architectures.spifil.build. Nada a carregar aqui.
             _log.info("[SSL init] FLIM weights loaded from %s.", flim_weights_path)
         else:
             # encoder_init == "random" → no action (PyTorch defaults)

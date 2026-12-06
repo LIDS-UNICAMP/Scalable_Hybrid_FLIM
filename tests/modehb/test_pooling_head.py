@@ -1,4 +1,4 @@
-"""Testes de ga_search/modehb/pooling_head.py."""
+"""Testes de architecture_search/strategies/modehb/pooling_head.py."""
 
 import itertools
 
@@ -6,7 +6,7 @@ import pytest
 import torch
 import torch.nn as nn
 
-from ga_search.modehb.pooling_head import (
+from architecture_search.strategies.modehb.pooling_head import (
     EMBED_DIMS, POOLINGS, EmbeddingHead, encode_tta, gem_pool, tta_cost, tta_transforms,
 )
 
@@ -86,7 +86,7 @@ def test_tta_views():
 
 
 def test_tta8_matches_eval_svm_gem_tta():
-    from eval.svm import _encode_pooled
+    from evaluation.svm import _encode_pooled
 
     class Toy(nn.Module):
         n_layers = 1

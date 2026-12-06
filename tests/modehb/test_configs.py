@@ -1,4 +1,4 @@
-"""Valida os YAMLs de ga_search/config/modehb: carregam e têm as chaves obrigatórias."""
+"""Valida os YAMLs de experiments/architecture_search/search_spaces/modehb: carregam e têm as chaves obrigatórias."""
 import hashlib
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-CFG = Path(__file__).resolve().parents[2] / "ga_search" / "config" / "modehb"
+CFG = Path(__file__).resolve().parents[2] / "experiments" / "architecture_search" / "search_spaces" / "modehb"
 DATASETS = ["larvae", "remote_sensing", "flowers", "ham10000", "aid", "eggs",
             "coconut_trees", "protozoan", "food101"]
 N_CLASSES = {"remote_sensing": 14, "flowers": 5, "aid": 30, "coconut_trees": 2, "ham10000": 7,

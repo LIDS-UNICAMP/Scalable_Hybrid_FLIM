@@ -6,11 +6,11 @@ from sklearn.metrics import cohen_kappa_score
 ROOT=Path("/dados/home/moliveira/Scalable_Hybrid_FLIM")
 OUT=Path(__file__).parent
 torch.set_num_threads(4)
-from ga_search.modehb.run_search import load_config
-from ga_search.progressive_data import load_data
+from architecture_search.strategies.modehb.run_search import load_config
+from architecture_search.strategies.progressive_nas.progressive_data import load_data
 from core.svm import fit_svm
 def data(ds):
-    cfg=load_config(str(ROOT/"ga_search/config/modehb/search_v3.yaml"),ds)
+    cfg=load_config(str(ROOT/"experiments/architecture_search/search_spaces/modehb/search_v3.yaml"),ds)
     d={k:v for k,v in cfg["data"].items() if k not in ("ram_cache","val_max_samples","drop_last")}
     d.update(num_workers=4, seed=cfg["seed"])
     tr,va,_,ident=load_data(d, OUT/"data_cache")

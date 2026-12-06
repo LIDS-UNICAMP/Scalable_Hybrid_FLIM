@@ -4,7 +4,7 @@ from collections import defaultdict
 ROOT="/dados/home/moliveira/Scalable_Hybrid_FLIM"
 B="/dados/home/moliveira/exps/queues/relatorios_athena/all_results_bundle/athena"
 recs={}
-for f,src in [(ROOT+"/ga_search/modehb/reports/test_svm_C100.jsonl","jaci"),(B+"/reports/test_svm_C100.jsonl","ath")]:
+for f,src in [(ROOT+"/architecture_search/strategies/modehb/reports/test_svm_C100.jsonl","jaci"),(B+"/reports/test_svm_C100.jsonl","ath")]:
     for l in open(f):
         if not l.strip(): continue
         t=json.loads(l)

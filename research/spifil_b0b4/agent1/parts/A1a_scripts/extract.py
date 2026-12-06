@@ -147,7 +147,7 @@ def add_tests(path, host):
         for f in ('test_kappa', 'test_f1', 'cov_kappa', 'cov_f1', 'val_kappa', 'params', 'flops', 'stratum', 'kind', 'op'):
             if t.get(f) is not None: cur[f] = t[f]
         cur['_src'] = f"{host}:{path}"
-add_tests('ga_search/modehb/reports/test_svm_C100.jsonl', 'jaci')
+add_tests('architecture_search/strategies/modehb/reports/test_svm_C100.jsonl', 'jaci')
 add_tests(str(ATH / 'reports/test_svm_C100.jsonl'), 'athena')
 
 used = set()

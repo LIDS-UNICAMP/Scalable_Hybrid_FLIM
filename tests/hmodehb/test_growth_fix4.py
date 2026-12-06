@@ -13,14 +13,15 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import torch
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ga_search.backbones import build as BB  # noqa: E402
-from ga_search.backbones import morphisms as MO  # noqa: E402
-from ga_search.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
-from ga_search.hmodehb import growth_chain as G  # noqa: E402
+from architectures.backbones import build as BB  # noqa: E402
+from architectures.backbones import morphisms as MO  # noqa: E402
+from architectures.backbones.spec import HeadSpec, LayerSpec  # noqa: E402
+from architecture_search.strategies.hmodehb import growth_chain as G  # noqa: E402
 
 PY = sys.executable
 SYN = ["data.synthetic=true", "data.image_size=32", "data.synthetic_train_samples=16", "data.synthetic_val_samples=12",
@@ -68,18 +69,18 @@ def test_fp32_reading_context_restores_flags():
 
 def test_run_search_embed_amp_switch_static():
     """run_search._embed: autocast só liga se ``embed_amp`` (padrão True, histórico) e device cuda."""
-    src = (ROOT / "ga_search/modehb/run_search.py").read_text()
+    src = (ROOT / "architecture_search/strategies/modehb/run_search.py").read_text()
     assert 'amp = self.device.type == "cuda" and bool(getattr(self, "embed_amp", True))' in src
-    gsrc = (ROOT / "ga_search/hmodehb/growth_chain.py").read_text()
+    gsrc = (ROOT / "architecture_search/strategies/hmodehb/growth_chain.py").read_text()
     assert "ev.embed_amp = False" in gsrc and "with fp32_reading(self.ev):" in gsrc
-    tsrc = (ROOT / "ga_search/hmodehb/growth_test_channel.py").read_text()
+    tsrc = (ROOT / "architecture_search/strategies/hmodehb/growth_test_channel.py").read_text()
     assert "with fp32_reading(ev):" in tsrc
 
 
 def test_evaluator_declares_precision(gev):
     assert gev.ev.embed_amp is False
     assert gev.fitness_spec["embed_precision"] == G.EMBED_PRECISION == gev.embed_precision
-    from ga_search.hmodehb import fitness_v2 as FV
+    from architecture_search.strategies.hmodehb import fitness_v2 as FV
     assert gev.fitness_sig == FV.signature(gev.fitness_spec)
 
 
@@ -240,8 +241,11 @@ def test_controller_decisions_and_two_kappas(tmp_path):
     g = ["seeds.registry=null", "seeds.external_small=false", f"seeds.checkpoints=[{seed}]", "n_children=4",
          "n_parents=1", "generations=1", "fid_low=1", "fid_high=1", "eta=1", "end_band=B1",
          "spifil_images_per_class=1", "test_channel=false", "oom.sleep_s=0", "wise_alphas=[0.0,1.0]"]
-    cmd = [PY, "-m", "ga_search.hmodehb.growth_chain", "--dataset", "remote_sensing", "--out", str(out),
-           *sum((["--set", s] for s in SYN), []), *sum((["--gset", s] for s in g), [])]
+    kv = lambda items: dict((k, yaml.safe_load(v)) for k, v in (s.split("=", 1) for s in items))
+    run = tmp_path / "ctl_run.yaml"
+    run.write_text(yaml.safe_dump({"yaml_s": [str(G.GROWTH_CONFIG)], "dataset": "remote_sensing", "out": str(out),
+                                   "overrides": kv(SYN), "gset": kv(g)}))
+    cmd = [PY, "-m", "architecture_search.strategies.hmodehb.growth_chain", "--config", str(run)]
     p = subprocess.run(cmd, cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=1800)
     assert p.returncode == 0, p.stdout[-3000:] + p.stderr[-3000:]
     st = json.loads((out / "growth_state.json").read_text())

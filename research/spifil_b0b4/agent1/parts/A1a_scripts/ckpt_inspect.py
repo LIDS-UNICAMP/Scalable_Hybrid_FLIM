@@ -9,7 +9,7 @@ import numpy as np, pandas as pd, torch, yaml
 torch.set_num_threads(4)
 os.chdir('/dados/home/moliveira/Scalable_Hybrid_FLIM'); sys.path.insert(0, '.')
 from spifil.data import Sample
-from flim.spifil import encoder_features
+from architectures.spifil.spifil import encoder_features
 
 P = 'research/spifil_b0b4/agent1/parts'
 d = pd.read_csv(P + '/A1a_data.csv', low_memory=False)
@@ -84,7 +84,7 @@ for r in pick.itertuples():
                 S_ = states['ssl_state'][key].double().reshape(m.out_channels, -1)
                 fin_row['drift_rel_norm_anchor_ssl'] = float((S_ - A).norm() / A.norm().clamp_min(1e-12))
     # activations on donors
-    cfg = yaml.safe_load(open(f'ga_search/config/modehb/datasets/{r.dataset}.yaml'))
+    cfg = yaml.safe_load(open(f'experiments/architecture_search/search_spaces/modehb/datasets/{r.dataset}.yaml'))
     idir = cfg['images_dir'].format(root=cfg['root'])
     ids = res.get('spifil_sample_ids') or []
     by = {}

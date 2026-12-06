@@ -26,7 +26,7 @@ Fonte: data/reports_felipe/{svm,flim_mlp}/*.csv — os dois conjuntos usam a MES
 convenção de métrica (global/weighted), então as curvas são diretamente comparáveis.
 Percentuais cobertos: 1, 5, 25, 50, 75, 100. Média ± desvio-padrão sobre os 3 splits.
 
-Usa o plotter oficial do repo (src/evaluate/eval_plotter.py), o mesmo dos gráficos
+Usa o plotter oficial do repo (evaluation/eval_plotter.py), o mesmo dos gráficos
 de comparação FLIM/LeJEPA/I-JEPA, para manter o estilo idêntico.
 
 Saída: artifacts/plots/svm_vs_mlp_pct/
@@ -68,8 +68,8 @@ if _ROOT_STR not in sys.path:
 
 import pandas as pd
 
-import src.evaluate.eval_plotter as eval_plotter
-from src.evaluate.eval_plotter import plot_merge_comparison, plot_method_comparison
+import evaluation.eval_plotter as eval_plotter
+from evaluation.eval_plotter import plot_merge_comparison, plot_method_comparison
 
 # ── As três curvas ────────────────────────────────────────────────────────────
 # O _line_key do eval_plotter devolve `method` para a whitelist e `SVM_LeJEPA_{init}`

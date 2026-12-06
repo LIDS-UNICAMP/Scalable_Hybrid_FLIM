@@ -25,7 +25,7 @@ decorator, sem plugin, sem if/elif espalhado por modulo de metodo.
 
 ``flim`` e ``random`` mapeiam para ``None`` de proposito -- nao sao funcoes
 daqui:
-  * ``flim``   -> resolvido pela porta do pacote ``flim`` (``flim/build.py::build``),
+  * ``flim``   -> resolvido pela porta do pacote ``flim`` (``architectures/spifil/build.py::build``),
                   que hoje vive em src/models/models.py::load_FLIM_encoder (L555) e
                   load_FLIM_encoder_from_arch_dict (L636).
   * ``random`` -> default do torch; nenhuma acao, os pesos ficam como o

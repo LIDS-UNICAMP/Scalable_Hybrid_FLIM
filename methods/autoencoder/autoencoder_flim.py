@@ -26,14 +26,14 @@ Movido de src/models/autoencoder_resnet.py:132 (AutoEncoderFLIM). ``forward`` e
   ja sobrescritos pelo call site (src/modules/autoencoder_flim_module.py:252-258)
   e ``load_FLIM_encoder`` chamado logo depois (linha 261).
 - Agora: ``build(arch_json, init, weights_path, in_channels)``, a unica fronteira
-  do pacote ``flim``. ``Encoder.from_flim`` (flim/encoder.py:95) faz exatamente as
+  do pacote ``flim``. ``Encoder.from_flim`` (architectures/spifil/encoder.py:95) faz exatamente as
   mesmas tres etapas na mesma ordem — parse do json, canais reais lidos dos
   ``conv{n}-bias.txt``, override no arch — e carrega os pesos. Este arquivo nao
   abre json nem arquivo de peso por conta propria.
 
 O decoder continua espelhando o MESMO arch que o encoder usou: ele vem de
-``self.encoder.arch`` (flim/encoder.py:86), ja com os canais reais. E o
-``embed_dim`` vem de ``self.encoder.num_features`` (flim/encoder.py:89), que e o
+``self.encoder.arch`` (architectures/spifil/encoder.py:86), ja com os canais reais. E o
+``embed_dim`` vem de ``self.encoder.num_features`` (architectures/spifil/encoder.py:89), que e o
 mesmo ``channels[-1]`` de antes sem precisar do parser de arch.
 """
 
@@ -44,7 +44,7 @@ from typing import Optional, Tuple
 import torch
 import torch.nn as nn
 
-from flim import build
+from architectures.spifil import build
 
 from .resnet_decoder import ResNetDecoder
 

@@ -66,7 +66,7 @@ import pandas as pd  # noqa: E402
 # O lookup dos runs (`fetch`, `CSV_DIR`, `grid_dir`) vive na camada que acessa dado, nao
 # aqui: `analysis/` e folha e ninguem importa dela. Reexportados de proposito — o modulo
 # irmao (`plot_continuity_spifil_hybrid`) importa `fetch` e `grid_dir` por este nome.
-from eval.growth_stages import CSV_DIR, fetch, grid_dir  # noqa: E402,F401
+from evaluation.evaluators.growth_stages import CSV_DIR, fetch, grid_dir  # noqa: E402,F401
 
 # analysis/plots/ esta a 2 niveis da raiz do repo (o arquivo veio de tools/, que era 1).
 ROOT = Path(__file__).resolve().parents[2]
@@ -263,7 +263,7 @@ def plot(dataset: str, percentage: int, metric: str = "probe/svm_kappa",
 
 
 # Alias interno: o parametro `fetch` de main() sombreia a funcao homonima, importada de
-# eval/growth_stages.py. O nome publico `fetch` continua existindo aqui — e por ele que
+# evaluation.evaluators.growth_stages.py. O nome publico `fetch` continua existindo aqui — e por ele que
 # plot_continuity_spifil_hybrid.py o importa.
 _fetch = fetch
 

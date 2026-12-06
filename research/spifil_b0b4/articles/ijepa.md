@@ -1,6 +1,6 @@
 # I-JEPA: regras de implementação fiéis ao artigo
 
-> Fontes lidas: fonte LaTeX do arXiv:2301.08243 (v3, `main.tex`, incluindo o Apêndice A "Implementation Details" e o C "Additional Ablations") e o código oficial `facebookresearch/ijepa` (`src/train.py`, `src/helper.py`, `src/masks/multiblock.py`, `src/models/vision_transformer.py`, `src/transforms.py`, `src/utils/schedulers.py`, `configs/*.yaml`). Nosso código: `ga_search/modehb/ssl_trainers.py` e `src/losses/lejepa_loss.py`.
+> Fontes lidas: fonte LaTeX do arXiv:2301.08243 (v3, `main.tex`, incluindo o Apêndice A "Implementation Details" e o C "Additional Ablations") e o código oficial `facebookresearch/ijepa` (`src/train.py`, `src/helper.py`, `src/masks/multiblock.py`, `src/models/vision_transformer.py`, `src/transforms.py`, `src/utils/schedulers.py`, `experiments/training/lightning/*.yaml`). Nosso código: `architecture_search/strategies/modehb/ssl_trainers.py` e `src/losses/lejepa_loss.py`.
 >
 > Seções: §3 método, §5 classificação, §7 escalabilidade, §9 ablações. Tabelas: 1 linear IN-1k, 2 IN-1 %, 3 transferência, 5 escala de dados e modelo, 6 máscara, 7 alvo pixel × representação. Apêndice: A implementação; C ablações (Tab. 8–14).
 >
@@ -11,7 +11,7 @@
 ## Referência
 
 - Assran, Duval, Misra, Bojanowski, Vincent, Rabbat, LeCun, Ballas. *Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture*. CVPR 2023. arXiv:2301.08243.
-- Código oficial: https://github.com/facebookresearch/ijepa (config de referência `configs/in1k_vith14_ep300.yaml`).
+- Código oficial: https://github.com/facebookresearch/ijepa (config de referência `experiments/training/lightning/in1k_vith14_ep300.yaml`).
 - Adaptações a CNN citadas **só pelo resumo** (não lidas em detalhe; tratar como [HIP]): CNN-JEPA (Kalapos & Gyires-Tóth, arXiv:2408.07514), com encoder CNN esparso para entrada mascarada, predictor totalmente convolucional com conv separável em profundidade e 73,3 % linear no ImageNet-100 com ResNet-50; SparK (Tian et al., arXiv:2301.03580), modelagem mascarada esparsa e hierárquica para CNN.
 
 ## Resumo

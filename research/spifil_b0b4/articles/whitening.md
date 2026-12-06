@@ -1,7 +1,7 @@
 # Whitening (ZCA / DBN / IterNorm) — regras de implementação fiéis aos artigos
 
 > Fontes lidas (ar5iv, 17/11/2026): DBN arXiv:1804.08450; IterNorm arXiv:1904.03441.
-> Código comparado: `ga_search/modehb/ops_norm_act.py` (`zca_matrix`, `ZCAWhitening`, `_InvSqrtPSD`, `DecorrelatedBatchNorm`, `make_norm`) e o uso em `ga_search/modehb/run_search.py` (`_fit_zca` L1062–1084; ordem SPiFiL → SoftHebb → ZCA fit → AE local, L933–950).
+> Código comparado: `architecture_search/strategies/modehb/ops_norm_act.py` (`zca_matrix`, `ZCAWhitening`, `_InvSqrtPSD`, `DecorrelatedBatchNorm`, `make_norm`) e o uso em `architecture_search/strategies/modehb/run_search.py` (`_fit_zca` L1062–1084; ordem SPiFiL → SoftHebb → ZCA fit → AE local, L933–950).
 
 ---
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | DBN | Huang, Yang, Lang, Deng. *Decorrelated Batch Normalization*. CVPR 2018 | arXiv:1804.08450 |
 | IterNorm | Huang, Zhou, Zhu, Liu, Shao. *Iterative Normalization: Beyond Standardization towards Efficient Whitening*. CVPR 2019 | arXiv:1904.03441 |
-| ZCA estatístico (contexto) | Coates & Ng 2011 — origem do `zca` do repo (`flim/spifil.py:340`); não faz parte desta lista, citado só para separar os dois mecanismos | — |
+| ZCA estatístico (contexto) | Coates & Ng 2011 — origem do `zca` do repo (`architectures/spifil/spifil.py:340`); não faz parte desta lista, citado só para separar os dois mecanismos | — |
 
 ## 2. Método
 
@@ -89,7 +89,7 @@ Posição
 ## 6. Adaptação (sempre com init SPiFiL)
 
 1. **SPiFiL primeiro, whitening depois:** a conv é inicializada por SPiFiL no prefixo congelado; o whitening entra **depois** da conv (como DBN substitui BN). Os γ, β começam em 1, 0 — e o whitening muda a escala da saída SPiFiL. Para preservar a função no passo 0 (princípio "backprop soma, nunca desfaz"), inicializar γ_c = desvio do canal c e β_c = média do canal c **medidos no treino com a saída SPiFiL** é uma adaptação nossa (não está nos papers) — declarar.
-2. **ZCA estatístico (`zca`) como pré-processamento SPiFiL:** manter (é o mesmo do `flim/spifil.py:340`), mas re-ajustar após cada fase que muda pesos (AE, SSL). Sem isso a ZCA descreve uma rede que já não existe.
+2. **ZCA estatístico (`zca`) como pré-processamento SPiFiL:** manter (é o mesmo do `architectures/spifil/spifil.py:340`), mas re-ajustar após cada fase que muda pesos (AE, SSL). Sem isso a ZCA descreve uma rede que já não existe.
 3. **Braço fiel DBN:** `norm=dbn` só na camada 1 (k_G = 16, ε = 1e-5 declarado, λ = 0.1), BN nas demais; eval com running stats.
 4. **Braço fiel IterNorm:** IterNorm-L1 (+ DF após o pooling da cabeça, o que decorrelaciona o embedding lido pela SVM — relevante para o SVM C = 100 sem scaler do `eval_backbone_head`), k_G = 64, T = 5.
 5. **Controles:** mesmo backbone SPiFiL com BN; mesma posição; mesmo nº de épocas; κ de validação na seleção, teste só relatório.

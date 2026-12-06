@@ -1,0 +1,4 @@
+# PNAS-CS v4 (regua do GA v4) — SMOKE em CPU (15 min).
+#   python -m infrastructure.ray.launch experiments/architecture_search/launch/pnas_cs_v4_smoke.yaml
+yaml_s: [pnas_cs_v4.yaml, _base/smoke_cpu.yaml]
+name: pnas_cs_v4_smoke

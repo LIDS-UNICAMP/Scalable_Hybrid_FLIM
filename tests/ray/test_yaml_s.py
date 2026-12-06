@@ -16,12 +16,12 @@
 # ║  ⠀⠀⠀⠈⣿⣿⣿⡆⠀⠀⠀⣿⣿⣿⡟⣼⡿⠁⢹⣿⣿⣷⠀⠀⠀⠀⠀⠀⠀⠀                                            ║
 # ╚══════════════════════════════════════════════════════════════════════════════════════╝
 
-"""`yaml_s:` do experiment YAML (experiments/ray/schema.py:read) e GPUs do runner ga."""
+"""`yaml_s:` do experiment YAML (infrastructure/ray/schema.py:read) e GPUs do runner ga."""
 
 import pytest
 import yaml
 
-from experiments.ray import schema
+from infrastructure.ray import schema
 
 
 def _w(path, data):
@@ -47,7 +47,7 @@ def test_ciclo(tmp_path):
 
 @pytest.mark.parametrize("gpu, ok", [(2, True), (3, True), (0, False), (1, False)])
 def test_ga_so_gpu_2_3(tmp_path, gpu, ok):
-    base = schema.REPO_ROOT / "experiments/ga/ga_v4.yaml"
+    base = schema.REPO_ROOT / "experiments/architecture_search/launch/ga_v4.yaml"
     path = _w(tmp_path / "x.yaml", {"yaml_s": [str(base)], "resources": {"gpu_ids": [gpu]}})
     if ok:
         assert schema.load(path).resources.gpu_ids == [gpu]

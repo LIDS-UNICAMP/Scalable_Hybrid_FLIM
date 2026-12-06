@@ -12,7 +12,7 @@ if str(REPO) not in sys.path:
 
 def make_model(seed=0, chans=(3, 8, 12, 16, 20)):
     """Encoder nn.Sequential de 4 blocos (L1..L4) + EmbeddingHead oficial (gap, 1280)."""
-    from ga_search.modehb.pooling_head import EmbeddingHead
+    from architecture_search.strategies.modehb.pooling_head import EmbeddingHead
     torch.manual_seed(seed)
     blocks = [nn.Sequential(nn.Conv2d(a, b, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2) if i < 2 else nn.Identity())
               for i, (a, b) in enumerate(zip(chans[:-1], chans[1:]))]

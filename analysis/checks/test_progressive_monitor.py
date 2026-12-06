@@ -6,7 +6,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-from ga_search.progressive_monitor import Monitor
+from architecture_search.strategies.progressive_nas.progressive_monitor import Monitor
 
 
 class MonitorTests(unittest.TestCase):

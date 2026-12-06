@@ -6,8 +6,8 @@ import pytest
 import torch
 import torch.nn as nn
 
-from ga_search.modehb import ssl_trainers as ST
-from ga_search.modehb.ssl_trainers import (AUG_PRESETS, AugConfig, aug_config, aug_record, make_views,
+from architecture_search.strategies.modehb import ssl_trainers as ST
+from architecture_search.strategies.modehb.ssl_trainers import (AUG_PRESETS, AugConfig, aug_config, aug_record, make_views,
                                            method_name, train_global_ssl, vicreg_loss)
 
 

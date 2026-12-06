@@ -14,8 +14,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from ga_search.modehb.ssl_trainers import AugConfig, make_views, train_global_ssl
-from ga_search.modehb.local_ae import train_local_ae
+from architecture_search.strategies.modehb.ssl_trainers import AugConfig, make_views, train_global_ssl
+from architecture_search.strategies.modehb.local_ae import train_local_ae
 
 
 # ───────────────────────────────────────────── referências = código histórico (pré-fix8), copiado literalmente
@@ -109,7 +109,7 @@ def test_make_views_out_size_and_seed_path():
 
 # ───────────────────────────────────────────── ElementProtect
 def test_element_protect_bitwise_equal_to_historical():
-    from ga_search.modehb.external_seed import ElementProtect
+    from architecture_search.strategies.modehb.external_seed import ElementProtect
     finals = []
     for cls in (ElementProtect, _ElementProtectRef):
         torch.manual_seed(0)
@@ -224,8 +224,8 @@ def _learn(feats):
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), -float("inf")])
 def test_spifil0_nonfinite_patches_infeasible(bad):
-    from ga_search.abstract_init.base import InfeasibleCandidate
-    from ga_search.abstract_init.spifil0 import check_finite_patches
+    from architecture_search.strategies.abstract_init.base import InfeasibleCandidate
+    from architecture_search.strategies.abstract_init.spifil0 import check_finite_patches
     f = torch.randn(50, 12)
     f[3, 4] = bad
     rec = {}
@@ -236,7 +236,7 @@ def test_spifil0_nonfinite_patches_infeasible(bad):
 
 
 def test_spifil0_finite_patches_untouched():
-    from ga_search.abstract_init.spifil0 import check_finite_patches
+    from architecture_search.strategies.abstract_init.spifil0 import check_finite_patches
     f = torch.randn(50, 12)
     rec = {}
     check_finite_patches(_learn(f), rec)
@@ -245,9 +245,9 @@ def test_spifil0_finite_patches_untouched():
 
 def test_folded_grow_checks_before_super_run(monkeypatch):
     """O FoldedGrowOneLayer recusa ANTES de chamar o GrowOneLayer.run (que faria o eigh no MKL)."""
-    from ga_search.abstract_init.base import InfeasibleCandidate
-    from ga_search.abstract_init import spifil0
-    import flim.spifil as FS
+    from architecture_search.strategies.abstract_init.base import InfeasibleCandidate
+    from architecture_search.strategies.abstract_init import spifil0
+    import architectures.spifil.spifil as FS
     called = {"n": 0}
     monkeypatch.setattr(FS.GrowOneLayer, "run", lambda self, learn: called.__setitem__("n", called["n"] + 1))
     cls = spifil0._folded_grow_class(True, False, 0.0, 0, {})

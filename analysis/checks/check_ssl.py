@@ -20,7 +20,7 @@
 
 For each expected experiment (DATASETS × SPLITS × PCTS × INITS) the
 script checks:
-  1. Whether the run is registered in configs/wandb_update/ids_wandb.json.
+  1. Whether the run is registered in experiments/training/lightning/wandb_update/ids_wandb.json.
   2. Whether a local checkpoint (.ckpt) exists under logs/flim-ssl/<run_id>/.
 
 Missing experiments are listed explicitly and grouped by dataset.

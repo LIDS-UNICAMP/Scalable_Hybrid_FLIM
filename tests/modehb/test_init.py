@@ -1,12 +1,12 @@
-"""Tiny CPU tests for ga_search.modehb.init (SPiFiL fit is mocked)."""
+"""Tiny CPU tests for architecture_search.strategies.modehb.init (SPiFiL fit is mocked)."""
 import math
 
 import pytest
 import torch
 from torch import nn
 
-import flim.progressive as progressive
-from ga_search.modehb import init as mi
+import architecture_growth.strategies.progressive as progressive
+from architecture_search.strategies.modehb import init as mi
 
 
 def _layer(**kw):
@@ -118,7 +118,7 @@ def test_kernel_diagnostics():
 
 def test_small_width_routes_to_spifil_ops(monkeypatch, fake_fit):
     from types import SimpleNamespace
-    from ga_search.modehb import spifil_ops as so
+    from architecture_search.strategies.modehb import spifil_ops as so
     seen = []
 
     def _ops(prefix, samples, spec, cfg, *, prefix_id=None):

@@ -33,7 +33,7 @@ source /dados/home/moliveira/miniforge3/etc/profile.d/conda.sh && conda activate
 
 # Parte I — O gráfico das curvas de κ
 
-**Os dois `eval_*` que alimentam este gráfico moram em [`src/evaluate/`](../src/evaluate), não aqui** — `eval_avg_pooling_48d.py` (GAP 48-d) e `eval_svm_flim_flatten.py` (conv3 achatado 27.648-d). Como rodar cada um: [`src/evaluate/README.md`](../src/evaluate/README.md). O diagrama dos três pipelines está em [`artifacts/plots/comparacao_flim_protocolo_original/pipelines.md`](../artifacts/plots/comparacao_flim_protocolo_original/pipelines.md).
+**Os dois `eval_*` que alimentam este gráfico moram em [`evaluation/evaluators/svm_variants/`](../evaluation/evaluators/svm_variants), não aqui** — `eval_avg_pooling_48d.py` (GAP 48-d) e `eval_svm_flim_flatten.py` (conv3 achatado 27.648-d). O diagrama dos três pipelines está em [`artifacts/plots/comparacao_flim_protocolo_original/pipelines.md`](../artifacts/plots/comparacao_flim_protocolo_original/pipelines.md).
 
 Aqui fica só o plotter.
 
@@ -43,7 +43,7 @@ Aqui fica só o plotter.
 conda run -n scalable_FLIM python tools/plot_comparacao_flim_protocolo.py
 ```
 
-Sem flags. Lê e escreve **apenas** dentro de `artifacts/plots/comparacao_flim_protocolo_original/`; não toca em `src/`, `scripts/`, `configs/` nem no CSV registrado. Exige `comparacao_unified_svm_com_reproducao.csv` (gerado por `build_comparacao_csv.py`, que mora ao lado dos dados). A série verde é opcional: se o CSV 48-d não existir, o gráfico sai com duas curvas.
+Sem flags. Lê e escreve **apenas** dentro de `artifacts/plots/comparacao_flim_protocolo_original/`; não toca em `src/`, `scripts/`, `experiments/training/lightning/` nem no CSV registrado. Exige `comparacao_unified_svm_com_reproducao.csv` (gerado por `build_comparacao_csv.py`, que mora ao lado dos dados). A série verde é opcional: se o CSV 48-d não existir, o gráfico sai com duas curvas.
 
 ⚠️ **Nota de leitura das colunas.** `acc` não significa a mesma coisa nos três CSVs: no externo é acurácia crua, no laranja é `raw_acc`, e no verde é `multiclass_accuracy(average="macro")` — balanceada. Só **κ** é diretamente comparável entre as três séries; para acurácia use `acc_raw`.
 

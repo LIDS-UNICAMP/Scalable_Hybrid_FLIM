@@ -10,13 +10,13 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from ga_search.progressive_logging import ExperimentLogger
+from architecture_search.strategies.progressive_nas.progressive_logging import ExperimentLogger
 
 
 class LoggerTests(unittest.TestCase):
     def test_disabled_sanitization_resume_and_threads_without_sdk(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch("ga_search.progressive_logging.importlib.import_module", side_effect=AssertionError("SDK imported")):
+            with patch("architecture_search.strategies.progressive_nas.progressive_logging.importlib.import_module", side_effect=AssertionError("SDK imported")):
                 logger = ExperimentLogger({"api_key": "test-credential"}, tmp)
                 logger.emit("epoch_end", loss=torch.tensor(0.5), invalid=np.float64(np.nan), vector=np.array([1, np.inf]))
                 threads = [threading.Thread(target=logger.emit, args=("epoch_end",), kwargs={"epoch": i}) for i in range(5)]
@@ -88,7 +88,7 @@ class LoggerTests(unittest.TestCase):
 
     def test_online_init_error_is_not_silently_downgraded(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch("ga_search.progressive_logging.importlib.import_module", side_effect=RuntimeError("init unavailable")):
+            with patch("architecture_search.strategies.progressive_nas.progressive_logging.importlib.import_module", side_effect=RuntimeError("init unavailable")):
                 with self.assertRaisesRegex(RuntimeError, "init unavailable"):
                     ExperimentLogger({"wandb": {"enabled": True, "mode": "online"}}, tmp)
 

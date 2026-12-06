@@ -1,0 +1,4 @@
+# LEMONADE partindo do SPiFiL pequeno — SMOKE em CPU (15 min).
+#   python -m infrastructure.ray.launch experiments/architecture_search/launch/lemonade_seeded_smoke.yaml
+yaml_s: [lemonade_seeded.yaml, _base/smoke_cpu.yaml]
+name: lemonade_seeded_smoke

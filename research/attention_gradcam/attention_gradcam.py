@@ -40,7 +40,7 @@ import torch.nn.functional as F
 from spifil import ArchSpec, DiversitySelector, LayerSpec, Learner, SpifilDataset, load_encoder
 from spifil.superpixels.disf import DISF
 
-from flim.spifil import Cropped
+from architectures.spifil.spifil import Cropped
 
 ROOT = Path("/dados/home/moliveira/datasets/organized/Eggs")
 OUT = Path(__file__).resolve().parent

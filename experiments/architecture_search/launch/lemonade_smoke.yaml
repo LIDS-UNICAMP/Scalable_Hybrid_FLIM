@@ -1,0 +1,4 @@
+# LEMONADE (morfismos de rede) — SMOKE em CPU (15 min).
+#   python -m infrastructure.ray.launch experiments/architecture_search/launch/lemonade_smoke.yaml
+yaml_s: [lemonade.yaml, _base/smoke_cpu.yaml]
+name: lemonade_smoke

@@ -59,7 +59,7 @@ for d in (PARTS, LOGS): d.mkdir(parents=True, exist_ok=True)
 
 # ── ja testados FORA deste runner (ranking estavel: o que este runner fez continua no ranking)
 tested, tested_ck, tested_md5 = set(), set(), set()
-for l in open(REPO / "ga_search/modehb/reports/test_svm_C100.jsonl"):
+for l in open(REPO / "architecture_search/strategies/modehb/reports/test_svm_C100.jsonl"):
     try: r = json.loads(l); tested.add((r["run"].rstrip("/").split("/")[-1], r["dataset"], r["cand_id"]))
     except Exception: pass
 for f in glob.glob(str(HERE / "results" / "*.jsonl")):

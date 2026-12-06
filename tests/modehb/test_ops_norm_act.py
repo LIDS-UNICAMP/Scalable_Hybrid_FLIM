@@ -4,7 +4,7 @@ import pytest
 import torch
 from torch import nn
 
-from ga_search.modehb.ops_norm_act import (
+from architecture_search.strategies.modehb.ops_norm_act import (
     ACTIVATIONS, CONVS, NORMS, ConvBlock, DecorrelatedBatchNorm, ZCAWhitening, make_act,
     make_conv, make_norm, selu_compat_check,
 )
@@ -61,7 +61,7 @@ def test_zca_identity_cov_on_fit_data():
     z.fit(x)
     assert not any(p.requires_grad for p in z.parameters())
     assert torch.allclose(_cov(z(x)), torch.eye(8), atol=1e-3)
-    # default relative eps (as flim/spifil.py): covariance = U diag(s/(s+eps*mean s)) U^T,
+    # default relative eps (as architectures/spifil/spifil.py): covariance = U diag(s/(s+eps*mean s)) U^T,
     # a shrunk identity -> eigenvalues in (0, 1], dominant directions ~1
     ev = torch.linalg.eigvalsh(_cov(ZCAWhitening(8).fit(x)(x)))
     assert ev.max() <= 1 + 1e-4 and ev.min() > 0 and ev[-4:].min() > 0.9
@@ -131,7 +131,7 @@ def test_selu_compat_check():
 # ─── inception + combined norms ─────────────────────────────────────────────
 
 def test_inception_split_and_degrade():
-    from ga_search.modehb.ops_norm_act import InceptionConv, inception_split
+    from architecture_search.strategies.modehb.ops_norm_act import InceptionConv, inception_split
     assert inception_split(10) == [["b1", 1, 4], ["b3", 3, 2], ["b5", 5, 2], ["pool", 1, 2]]
     assert [b[0] for b in inception_split(3)] == ["b1", "b3", "b5"]
     assert inception_split(2) == [["b1", 1, 1], ["b3", 3, 1]]

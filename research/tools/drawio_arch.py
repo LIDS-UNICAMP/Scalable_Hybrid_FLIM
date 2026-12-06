@@ -42,11 +42,11 @@ KIND = 'modehb'
 def trace(path):
     d = {}
     if KIND == 'growth':
-        from ga_search.backbones.checkpoint import load_backbone
+        from architectures.backbones.checkpoint import load_backbone
         m, spec = load_backbone(path, 'cpu')
         enc, head = nn.Sequential(*list(m.blocks)), m.head
     elif KIND == 'hybrid':
-        from eval.growth_stages import _encoder
+        from evaluation.growth_stages import _encoder
         e_, _h, _ep = _encoder({'ckpt': str(path)}, 'cpu')
         enc = nn.Sequential(*[getattr(e_, f'conv{n}') for n in range(1, getattr(e_, 'n_layers', 3) + 1)])
         head = nn.Identity()

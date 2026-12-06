@@ -10,7 +10,7 @@ sem TTA):
   gap1280      embedding oficial do checkpoint: head(encoder(x)) (growth / modehb; dim = a da
                propria cabeca, 1280 ou 2560) ou, nos hibridos de outubro (Lightning), o GAP
                (avgpool2d) do mapa L4 = 1280-d, como em results/svm_disc_bp01w64c1280_test_avg.csv
-               (eval/svm.py run_job, source=growth_stages, embed_mode=avgpool2d).
+               (evaluation/readouts/svm.py run_job, source=growth_stages, embed_mode=avgpool2d).
   so2_1280_pca z = Norm(P[mu(X), sigma(X), sqrtm(Cov(X))_triu]) sobre X = mapa do ULTIMO bloco
                (posicoes x canais), P = PCA dos canais ajustada SO no treino (pixels amostrados com
                semente por imagem). k=48: 48+48+48*49/2 = 1272, + 8 zeros = 1280.
@@ -26,7 +26,7 @@ sem TTA):
   sqrtm: eigh em fp64 (autovalores < 0 grampeados em 0). Momentos/cov em fp64 na CPU.
 
 Entradas (--item id=...,kind=...,ckpt=...; ou --preset):
-  growth  backbone.pt do growth (ga_search.backbones.load_backbone, sha256 conferido contra o
+  growth  backbone.pt do growth (architectures.backbones.load_backbone, sha256 conferido contra o
           result.json do no); dados = growth_state.json:config_full.run.data acima do no.
   modehb  encoder.pt das buscas modehb ({"encoder": Sequential, "head": EmbeddingHead});
           dados = config_resolved.yaml:data acima do candidato.
@@ -325,7 +325,7 @@ def load_model(kind, ckpt: Path, device, init=None):
         return Wrapped(kind, _seq_blocks(mods), official, mods, {"variant": "spifil_init", "params": n0,
                        "exact_width": getattr(mods[0] if kind != "modehb" else enc, "spifil_exact_width", None)})
     if kind == "growth":
-        from ga_search.backbones.checkpoint import load_backbone
+        from architectures.backbones.checkpoint import load_backbone
         res = ckpt.parent / "result.json"
         sha = json.loads(res.read_text()).get("checkpoint_sha256") if res.is_file() else None
         if sha and file_digest(ckpt, "sha256") != sha:
@@ -341,7 +341,7 @@ def load_model(kind, ckpt: Path, device, init=None):
         return Wrapped(kind, _seq_blocks(list(enc)), lambda bl: head(bl[-1]), [enc, head],
                        {"cand_id": ck.get("cand_id"), "fidelity": ck.get("fidelity")})
     if kind == "hybrid":
-        from eval.growth_stages import _encoder
+        from evaluation.growth_stages import _encoder
         enc, _head, epoch = _encoder({"ckpt": str(ckpt)}, device)
         mods = [getattr(enc, f"conv{n}") for n in range(1, getattr(enc, "n_layers", 3) + 1)]
         return Wrapped(kind, _seq_blocks(mods),
@@ -419,8 +419,8 @@ def load_splits(kind, ckpt: Path, args):
     """-> dict split -> Dataset (img, label, idx), dataset, split_name, n_classes."""
     if kind in ("growth", "modehb"):
         import yaml
-        from ga_search import data as existing_data
-        from ga_search.progressive_data import ReconstructionDataset
+        from architecture_search.strategies.pymoo_ga import data as existing_data
+        from architecture_search.strategies.progressive_nas.progressive_data import ReconstructionDataset
         cfg_path = _find_up(ckpt, ["growth_state.json", "config_resolved.yaml"])
         if cfg_path is None:
             raise FileNotFoundError(f"{ckpt}: sem growth_state.json/config_resolved.yaml acima")
@@ -453,7 +453,7 @@ def load_splits(kind, ckpt: Path, args):
               == {s.name for s in existing_data._samples(ds, pct, split, "validation")})
         return out, str(d.get("dataset")), split_name, n_classes, vt
     # hybrid
-    from config import get_single_parasite_paths
+    from core.dataset_paths import get_single_parasite_paths
     from core.constants import IMAGE_SIZE, NUM_CLASSES
     from core.data.parasite_dataset import ParasiteDataset
     from core.data.transforms import build_test
