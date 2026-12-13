@@ -35,6 +35,7 @@ from sklearn.metrics import calinski_harabasz_score, davies_bouldin_score, silho
 from sklearn.preprocessing import StandardScaler
 
 from architectures.spifil.spifil import BudgetExhausted
+from architecture_search.metrics import registry as MR
 from architecture_search.strategies.pymoo_ga import data, derived, space, spifil_ext, spifil_residual
 
 _threads_set = False
@@ -142,6 +143,10 @@ def evaluate_config(cfg: dict, ctx: EvalContext) -> dict:
             row.update(n_eval=len(Z), feat_dim=Z.shape[1])
             del H
             st, ch, dbi, sil, k = _metrics(Z, ctx)
+            if g.get("fitness"):   # label-free objectives (all ids logged); F is built in run_ga from the archive
+                u = MR.compute(list(MR.METRICS), {"z": Z}, k=int(g["fitness"].get("k", 10)), seed=ctx.seed)
+                row["unsup_json"] = json.dumps(u)
+                row.update({f"unsup_{i}": v["value"] for i, v in u.items()})
             v = {"ch": ch, "dbi": dbi, "silhouette": sil}[g["objective"]]
             obj = None if v is None else (v if g["metrics"][g["objective"]] == "min" else -v)
             row.update(status=st, ch=ch, dbi=dbi, silhouette=sil, n_clusters=k,

@@ -287,3 +287,49 @@ def test_all_decisions_read_orig_quality(ref_a):
         path = {float(k): v for k, v in c["quality_by_epochs"].items()}
         js = {float(j["fidelity"]): j for j in st["jobs"] if j["cand_id"] == c["cand_id"] and not j["cached"]}
         assert all(path[f] == js[f]["result"]["kappa_val_orig"] for f in path)
+
+
+# ---------------------------------------------------------------- fitness: label-free objectives (kappa never selects)
+FIT = {"mode": "multi_objective", "metrics": {"rankme": {}, "cluster_learnability": {}, "clid_derived": {}}}
+
+
+class _UnsupEval(H.FakeEval):
+    fitness_spec = {**H.SPEC, "objectives": R.OR.parse(FIT)}
+    fitness_sig = FV.signature(fitness_spec)
+
+    def __init__(self, out, flip=False, **kw):
+        super().__init__(out, **kw)
+        self.flip = flip
+
+    def __call__(self, g, fid, ctx):
+        res = super().__call__(g, fid, ctx)
+        h = int(M.arch_hash(g)[:8], 16)
+        u = {"rankme": 1.0 + h % 400, "cluster_learnability": (h % 97) / 97, "twonn_id": 1.0 + h % 13}
+        res["unsup"] = {k: {"value": float(v), "ok": True, "reason": ""} for k, v in u.items()}
+        if self.flip:                                   # kappa reversed: the search must not notice
+            res["kappa_val_orig"] = res["fitness_kappa"] = res["quality"] = res["quality_raw"] = 1 - res["quality"]
+        return res
+
+
+def _frun(out, ev, brackets=2, allow=(), resume=None):
+    return _run(out, ev=ev, overrides=[f"search.fitness={json.dumps(FIT)}", f"search.max_brackets={brackets}"],
+                allow=allow, resume=resume)
+
+
+def test_fitness_mode_resume_kappa_blind(tmp_path):
+    s, st, _ = _frun(tmp_path / "full", _UnsupEval(tmp_path / "full"))
+    assert s.n_obj == 4 and all(len(j["F"]) == 4 for j in st["jobs"])
+    assert st["fitness_spec"]["objectives"]["metrics"] == ["rankme", "cluster_learnability", "clid_derived"]
+    _, fl, _ = _frun(tmp_path / "flip", _UnsupEval(tmp_path / "flip", flip=True))
+    trace = lambda x: [(j["cand_id"], j["fidelity"], j["role"], j["arch_hash"]) for j in x["jobs"]]
+    assert trace(fl) == trace(st)
+    _frun(tmp_path / "rs", _UnsupEval(tmp_path / "rs"), brackets=1)
+    s2, st2, ev = _frun(tmp_path / "rs", _UnsupEval(tmp_path / "rs"), allow=["search.max_brackets"])
+    assert H.fingerprint(st2) == H.fingerprint(st)
+    best = s2.best_by_bk()["best"]
+    assert best and all(len(b["F"]) == 4 and b["unsup"] for b in best.values())
+    other = _UnsupEval(tmp_path / "rs")
+    other.fitness_spec = {**H.SPEC, "objectives": R.OR.parse({**FIT, "mode": "combined"})}
+    cfg = H.search_cfg("A", overrides=[f"output_dir={tmp_path / 'rs'}", f"search.fitness={json.dumps(FIT)}"])
+    with pytest.raises(FV.FitnessSigMismatch):         # objective spec is part of the ruler
+        R.build(cfg, other).run(resume=True)

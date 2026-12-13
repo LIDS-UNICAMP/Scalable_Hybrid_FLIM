@@ -1,0 +1,17 @@
+# python -m architecture_search.strategies.modehb.run_search --config experiments/architecture_search/runs/meta_fitness/modehb_bg_stability.yaml
+# Label-free fitness (single): objectives = unsupervised metric(s) + FLOPs; kappa only logged.
+# bg_stability needs per-image masks: the dataset config must have has_mask: true + masks_dir.
+# ham10000 today has has_mask: false (gts/isic2018 Task1 masks share no image id with HAM10000),
+# so this config raises at load until a matching masks_dir exists.
+yaml_s: [../../search_spaces/modehb/search_v4.yaml]
+dataset: ham10000
+seed: 42
+resume: false
+fitness:
+  mode: single
+  metrics:
+    bg_stability: {enabled: true}
+  include_flops: true
+  include_params: false
+paths:
+  state_dir: "artifacts/meta_fitness/modehb_bg_stability/{dataset}/state"

@@ -1,0 +1,18 @@
+# python -m architecture_search.strategies.pymoo_ga.run_ga --config experiments/architecture_search/runs/meta_fitness/ga_multi_objective.yaml
+# Label-free fitness (multi_objective): objectives = unsupervised metric(s) + FLOPs; kappa only logged.
+# bg_stability off: flowers/aid have no masks (config load raises if it is on)
+yaml_s: [../../search_spaces/ga.yaml]
+run: {datasets: [aid], pcts: [100], splits: [1], resume: false}
+seeds: {base: 42}
+fitness:
+  mode: multi_objective
+  metrics:
+    rankme: {enabled: true}
+    cluster_learnability: {enabled: true}
+    mutual_knn: {enabled: true}
+    selfcluster: {enabled: true}
+    bg_stability: {enabled: false}
+  include_flops: true
+  include_params: false
+results_dir: artifacts/meta_fitness/ga_multi_objective
+cache: {path: artifacts/meta_fitness/ga_cache.sqlite}   # rows keep all unsup ids: shared by every ga_* yaml

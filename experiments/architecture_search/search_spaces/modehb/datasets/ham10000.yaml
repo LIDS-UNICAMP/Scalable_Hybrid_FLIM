@@ -1,8 +1,9 @@
 name: ham10000
 layout: organized
-root: /dados/home/moliveira/datasets/organized/ham10000
+root: ~/datasets/organized/ham10000
 images_dir: "{root}/orig"
-masks_dir: null              # sem máscara
+masks_dir: ~/datasets/ham10000/masks/isic2018   # ISIC 2018 Task1 lesion masks, one per image
+mask_name: "{id}_segmentation.png"   # id = file stem without the 000NNN_ class prefix
 split_json: "{root}/splits/split{split}_modehb.json"   # split1_modehb: test do split1 original mantido; train/val re-split estratificado por lesion_id (seed 42); ver splits/split1_modehb_README.md
 split: 1
 splits: [1]
@@ -31,7 +32,7 @@ classes:
   7: VASC
 n_classes: 7
 impurity_class: null
-has_mask: false
+has_mask: true
 # RESOLVIDO (2026-11-13): split1_modehb.json tem validation disjunta de train (lesion_id-disjuntas).
 # Resta (herdado do test fixo): 907 lesões do train também aparecem no test (1091 imgs de test) -> viés só no teste externo final.
 known_issues: [test_shares_lesions_with_train]

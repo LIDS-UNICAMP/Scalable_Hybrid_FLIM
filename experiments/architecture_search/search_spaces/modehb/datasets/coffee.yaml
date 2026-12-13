@@ -1,0 +1,26 @@
+name: coffee
+layout: organized
+root: ~/datasets/organized/coffee
+images_dir: "{root}/orig"
+masks_dir: null              # no masks
+split_json: "{root}/splits/split{split}.json"   # fixed split (100% of train), group-stratified (split_report.json)
+split: 1
+splits: [1]
+pcts: [100]
+train_key: train
+eval:
+  source: validation         # search: validation only, no labels
+  search_uses_labels: false
+  final_test_key: test
+expected_counts:
+  train: 2556
+  validation: 558
+  test: 558
+image_size: 224
+image_ext: jpg
+labels_json: "{root}/classes.json"
+label_source: filename_prefix
+classes: {1: "1", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9"}
+n_classes: 9
+impurity_class: null
+has_mask: false

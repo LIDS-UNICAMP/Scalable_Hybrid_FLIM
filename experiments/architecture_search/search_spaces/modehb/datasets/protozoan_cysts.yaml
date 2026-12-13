@@ -1,0 +1,26 @@
+name: protozoan_cysts
+layout: organized
+root: ~/datasets/organized/protozoan_cysts   # same images/masks as data/to_modules/new_split_parasito (renumbered); its splits have validation == train
+images_dir: "{root}/orig"
+masks_dir: "{root}/label"
+split_json: "{root}/splits/split{split}.json"   # fixed split, validation disjoint from train
+split: 1
+splits: [1]
+pcts: [100]
+train_key: train
+eval:
+  source: validation         # search: validation only, no labels
+  search_uses_labels: false
+  final_test_key: test
+expected_counts:
+  train: 6698
+  validation: 1435
+  test: 1435
+image_size: 224
+image_ext: png
+labels_json: "{root}/classes.json"
+label_source: filename_prefix
+classes: {1: Blastocystis hominis, 2: Endolimax nana, 3: Entamoeba coli, 4: Entamoeba histolytica, 5: Giardia intestinalis, 6: Impurities, 7: Iodamoeba butschlii}
+n_classes: 7
+impurity_class: 6
+has_mask: true

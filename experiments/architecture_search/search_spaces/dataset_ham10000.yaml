@@ -1,0 +1,19 @@
+name: ham10000
+layout: organized
+root: ~/datasets/organized/ham10000
+images_dir: "{root}/orig"
+masks_dir: null              # GA needs no masks (bg_stability is off in GA); SPiFiL would not find the ISIC names
+split_json: "{root}/splits/split{split}_modehb.json"   # lesion-disjoint train/validation; split1.json has validation == train
+train_key: train
+eval:
+  source: validation
+pcts: [100]
+splits: [1]
+classes: {1: MEL, 2: NV, 3: BCC, 4: AKIEC, 5: BKL, 6: DF, 7: VASC}
+n_classes: 7
+impurity_class: null
+paper_classes: [MEL, NV, BCC, AKIEC, BKL, DF, VASC]
+has_mask: false
+native_size: 450
+image_ext: jpg
+search_space_overrides: {}

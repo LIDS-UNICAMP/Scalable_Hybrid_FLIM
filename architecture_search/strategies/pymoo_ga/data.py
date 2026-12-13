@@ -17,6 +17,7 @@
 # ╚══════════════════════════════════════════════════════════════════════════════════════╝
 """Amostras de treino e de avaliacao de cada dataset, lidas do dataset_<nome>.yaml (§1, §4)."""
 import json
+import os
 import random
 from functools import lru_cache
 from pathlib import Path
@@ -32,19 +33,22 @@ def load_dataset_cfg(name: str, config_dir=CONFIG_DIR) -> dict:
     cfg = yaml.safe_load((Path(config_dir) / f"dataset_{name}.yaml").read_text(encoding="utf-8"))
     for key in ("images_dir", "masks_dir", "split_json"):
         if cfg.get(key):
-            cfg[key] = cfg[key].replace("{root}", cfg["root"])
+            cfg[key] = os.path.expanduser(cfg[key].replace("{root}", cfg["root"]))   # ~ = home of each host
     return cfg
 
 
 @lru_cache(maxsize=None)
 def _split(path: str) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    return json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
 
 
 def _samples(ds_cfg, pct, split, key) -> list[Sample]:
     names = sorted(_split(ds_cfg["split_json"].format(split=split, pct=pct))[key])
-    images, masks = Path(ds_cfg["images_dir"]), ds_cfg["has_mask"] and Path(ds_cfg["masks_dir"])
-    return [Sample(name=Path(n).stem, image_path=images / n, mask_path=masks / n if masks else None,
+    images, masks = Path(ds_cfg["images_dir"]).expanduser(), ds_cfg["has_mask"] and Path(ds_cfg["masks_dir"]).expanduser()
+    # mask file name; ham10000: "{id}_segmentation.png" (id = stem without the class prefix)
+    mname = ds_cfg.get("mask_name", "{name}")
+    return [Sample(name=Path(n).stem, image_path=images / n,
+                   mask_path=masks / mname.format(name=n, id=Path(n).stem.partition("_")[2]) if masks else None,
                    label=parse_class_label(n)) for n in names]
 
 

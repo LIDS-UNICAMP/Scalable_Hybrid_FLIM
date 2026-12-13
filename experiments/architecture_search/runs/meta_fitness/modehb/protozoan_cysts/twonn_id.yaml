@@ -1,0 +1,19 @@
+# python -m architecture_search.strategies.modehb.run_search --config experiments/architecture_search/runs/meta_fitness/modehb/protozoan_cysts/twonn_id.yaml
+# Label-free fitness (single): unsupervised metric(s) + FLOPs; kappa only logged.
+yaml_s: [../../../../search_spaces/modehb/search_v4.yaml]
+dataset: protozoan_cysts
+seed: 42
+resume: false
+fitness:
+  mode: single
+  metrics:
+    twonn_id: {enabled: true}
+  include_flops: true
+  include_params: false
+resources:   # fill from the hpc-execution throughput measurement (strings fall back to code defaults)
+  host: TO_MEASURE
+  num_workers: TO_MEASURE
+  ram_cache_gb: TO_MEASURE
+  gpu_process_cap_gb: TO_MEASURE
+paths:
+  state_dir: "artifacts/meta_fitness/modehb/twonn_id/protozoan_cysts/state"

@@ -1,6 +1,6 @@
 name: protozoan_cysts
 layout: organized
-root: /dados/home/moliveira/datasets/organized/protozoan_cysts
+root: ~/datasets/organized/protozoan_cysts
 images_dir: "{root}/orig"
 masks_dir: "{root}/label"
 split_json: "{root}/splits_incremental/split{split}/data_descriptor_perc{pct}.json"

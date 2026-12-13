@@ -1,6 +1,6 @@
 name: helminth_larvae
 layout: organized
-root: /dados/home/moliveira/datasets/organized/helminth_larvae
+root: ~/datasets/organized/helminth_larvae
 images_dir: "{root}/orig"
 masks_dir: "{root}/label"
 split_json: "{root}/splits_incremental/split{split}/data_descriptor_perc{pct}.json"

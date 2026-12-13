@@ -244,3 +244,56 @@ def test_search_yaml_v1_unchanged_keys():
     c = RS.load_config(CFG, "remote_sensing", None, [])["search"]
     for k in ("random_baseline", "search_space", "stage1_brackets", "initial_operators", "initial_size"):
         assert k not in c or c[k] == M.DEFAULTS[k]
+
+
+def test_fase_d_fitness_mode_unsup_nobg_test_logging(tmp_path, monkeypatch):
+    """fitness block: all ids computed (csao logged), z_nobg from the masked val images, WiSE off, test SVM only logged."""
+    import pytest
+    import json
+    from PIL import Image
+    import architecture_search.strategies.progressive_nas.progressive_data as PD
+    from architecture_search.strategies.modehb import ssl_trainers, svm_on_demand
+
+    def load(cfg, out):
+        tr, va, sel, ident = _fake_load_data(cfg, out)
+        for k, s in enumerate(va.dataset.samples):
+            s.mask_path = tmp_path / f"m{k}.png"
+            Image.fromarray((np.arange(64).reshape(8, 8) % 2 * 255).astype(np.uint8)).save(s.mask_path)
+        return tr, va, sel, ident
+
+    fit = {"mode": "multi_objective", "metrics": {"rankme": {}, "bg_stability": {}}}
+    base = ["device=cpu", "data.batch_size=4", "data.val_max_samples=null", "wandb.enabled=false",
+            f"search.fitness={json.dumps(fit)}"]
+    with pytest.raises(RS.OR.FitnessSpecError, match="masks"):             # remote_sensing has no masks
+        RS.load_config(CFG_V3, "remote_sensing", None, base)
+    cfg = RS.load_config(CFG_V3, "remote_sensing", None,
+                         base + ["data.dataset_config.has_mask=true", "data.dataset_config.masks_dir=m"])
+    monkeypatch.setattr(PD, "load_data", load)
+    monkeypatch.setattr(RS, "build_spifil_pool", lambda sel, train, k, seed: {s.label: [s] for s in sel})
+    monkeypatch.setattr(RS, "svm_fitness", _Calls())
+    monkeypatch.setattr(RS.Evaluator, "_wise_select", lambda *a, **k: pytest.fail("WiSE picks alpha by kappa"))
+    monkeypatch.setattr(svm_on_demand, "_test_loader", lambda d: "TEST")
+    seen = {}
+    monkeypatch.setattr(svm_on_demand, "evaluate_checkpoint",
+                        lambda ck, data, dev, **kw: seen.update(data=data, kw=kw) or {"kappa": 0.4, "macro_f1": 0.3})
+    ev = RS.Evaluator.__new__(RS.Evaluator)
+    ev.cfg, ev.out, ev.device, ev.seed = cfg, tmp_path, torch.device("cpu"), 0
+    ev.fit = RS.OR.parse(cfg["search"]["fitness"])
+    ev._load_data()
+    assert ev.val_mask.shape == (12, 1, 8, 8) and ev.val_mask.float().mean() == 0.5
+    enc = nn.Sequential(nn.Conv2d(3, 4, 3, padding=1), nn.ReLU())
+    monkeypatch.setattr(RS.Evaluator, "_grow", lambda self, *a, **k: (enc, [], []))
+    monkeypatch.setattr(ssl_trainers, "train_global_ssl", lambda *a, **k: {"history": [], "steps": 0})
+    monkeypatch.setattr(RS.M, "arch_hash", lambda g: "h")
+    monkeypatch.setattr(RS, "profile", lambda *a, **k: {"inference_macs": 1.0, "latency_ms_mean": 0.1})
+    genome = {"seed": 0, "depth": 1, "embed_dim": 1280, "pooling": "gap", "ssl": "lejepa", "reg": "none",
+              "init": "random"}
+    ctx = {"cand_id": "c0", "generation": 0, "parent_id": None, "role": "x", "rung": 0, "front_rank": None}
+    res = ev(genome, 5, ctx)
+    assert set(res["unsup"]) == set(RS.MR.METRICS) and "csao" in res["unsup"]
+    assert res["unsup"]["bg_stability"]["reason"] != "no_mask"
+    assert (tmp_path / "candidates/c0/f5/val_embedding_nobg.pt").exists()
+    assert res["test_kappa"] == 0.4 and res["test_f1"] == 0.3 and seen["data"]["validation"] == "TEST"
+    assert seen["kw"] == {"scaler": False, "readout": "head", "C": 100.0}
+    saved = json.loads((tmp_path / "candidates/c0/f5/result.json").read_text())
+    assert saved["test_kappa"] == 0.4 and "unsup" in saved

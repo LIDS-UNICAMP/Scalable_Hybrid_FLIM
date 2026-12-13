@@ -31,6 +31,8 @@ class HEvaluator(RS.Evaluator):
         super().__init__(cfg, out_dir)
         self.fitness_spec = FV.spec(self.sv2, val_sha256=self.split_hash, n_val=int(len(self.val_y)),
                                     dataset=self.dataset, split=(cfg.get("data") or {}).get("split"))
+        if self.fit:                          # objective spec is part of the ruler: resume never mixes them
+            self.fitness_spec["objectives"] = self.fit
         self.fitness_sig = FV.signature(self.fitness_spec)
         self._fit_sv, self._readouts, self._svm_stamps = None, [], []
 
