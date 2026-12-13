@@ -21,6 +21,7 @@ import numpy as np
 import torch
 import yaml
 
+from architecture_search.objectives import registry as OR
 from architecture_search.strategies.hmodehb import bk as BK, fitness_v2 as FV, integrity as I
 from architecture_search.strategies.hmodehb.hevaluate import HEvaluator
 from architecture_search.strategies.hmodehb.hsearch import HMODEHB
@@ -82,6 +83,7 @@ def load_hconfig(arm: str, dataset: str, seed=None, overrides=(), base=BASE, arm
     cfg["search"]["stratified"] = BK.stratified_block(cfg["search"].get("stratified"))
     cfg["search"]["objective_bounds"] = {"flops_lo": FV.FLOPS_BOUNDS[0], "flops_hi": FV.FLOPS_BOUNDS[1]}
     cfg["search"]["use_latency"] = False
+    OR.check_masks(OR.parse(cfg["search"].get("fitness")), cfg["data"].get("dataset_config"))
     FV.validate_eval(cfg["eval"])
     h.update(arm=arm, kind=f"h4_{arm}", id_prefix=f"{I.ID_PREFIX}-{arm}-")
     h["allow_drift"] = list(h.get("allow_drift") or [])
@@ -101,7 +103,10 @@ def hcontroller(cfg: dict, fitness_sig: str):
         return None
     arm, ds = cfg["hmodehb"]["arm"], cfg.get("dataset_name") or ""
     kw = {k: w[k] for k in ("project", "entity", "mode") if w.get(k)}
-    return WL.ControllerRun(ref_point=[float(cfg["search"].get("ref_point", 1.1))] * 2,
+    fit = OR.parse(cfg["search"].get("fitness"))
+    if fit:
+        kw["objective_names"] = OR.names(fit)
+    return WL.ControllerRun(ref_point=[float(cfg["search"].get("ref_point", 1.1))] * (OR.n_obj(fit) if fit else 2),
                             max_fidelity=float(cfg["search"]["fidelities"][-1]),
                             name=f"h4-controller-{ds}-{arm}-v2_{fitness_sig}",
                             group=f"hmodehb_b0b4/{ds}",

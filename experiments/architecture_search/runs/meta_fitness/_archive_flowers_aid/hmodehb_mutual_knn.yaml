@@ -1,0 +1,15 @@
+# python -m architecture_search.strategies.hmodehb.run_hsearch --config experiments/architecture_search/runs/meta_fitness/hmodehb_mutual_knn.yaml
+# Label-free fitness (single): objectives = unsupervised metric(s) + FLOPs; kappa only logged.
+yaml_s: [../../search_spaces/hmodehb_b0b4/base.yaml]
+arm: A
+dataset: flowers
+seed: 42
+resume: false
+fitness:
+  mode: single
+  metrics:
+    mutual_knn: {enabled: true}
+  include_flops: true
+  include_params: false
+paths:
+  state_dir: "artifacts/meta_fitness/hmodehb_mutual_knn/arm_{arm}/{dataset}/state"

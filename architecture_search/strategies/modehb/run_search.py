@@ -62,6 +62,8 @@ import yaml
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
+from architecture_search.metrics import registry as MR
+from architecture_search.objectives import registry as OR
 from architecture_search.strategies.progressive_nas import progressive_data
 from architecture_search.strategies.modehb import (
     external_seed as ES,
@@ -184,6 +186,8 @@ def from_search_yaml(raw: dict, dataset: str, seed=None) -> dict:
                    # opt-in integer channel space (search_v3.yaml); absent -> discrete grid
                    **({"channel_space": raw["channel_space"]} if raw.get("channel_space") else {}),
                    **_search_v3_keys(raw, pop),
+                   # opt-in label-free objectives (objectives/registry.py); legacy fitness keys have no mode
+                   **({"fitness": dict(raw["fitness"])} if (raw.get("fitness") or {}).get("mode") else {}),
                    # opt-in PNAS-CS (pnas_cs.yaml): compound-scaled families + growth by morphisms
                    **({"pnas_cs": {**raw["pnas_cs"], "dataset": dataset}}
                       if (raw.get("pnas_cs") or {}).get("enabled") else {}),
@@ -293,6 +297,7 @@ def load_config(path, dataset=None, seed=None, overrides=()) -> dict:
 
     cfg["search"] = {**cfg["search"], "seed": int(cfg["seed"]),
                      "image_size": int(cfg["data"].get("image_size", 200))}
+    OR.check_masks(OR.parse(cfg["search"].get("fitness")), cfg["data"].get("dataset_config"))
     return cfg
 
 
@@ -416,12 +421,14 @@ def _amp_kw(ev):
 
 class Evaluator:
     """``evaluate(genome, fidelity, ctx)`` for MODEHB: Fases A-D + cost + W&B."""
+    fit = None   # objectives/registry spec (``search.fitness`` with a mode); None = legacy
 
     def __init__(self, cfg, out_dir):
         self.cfg, self.out = cfg, Path(out_dir)
         self.device = torch.device(cfg["device"])
         self.seed = int(cfg["seed"])
         self.dataset = cfg.get("dataset_name") or str(cfg["data"].get("dataset", "data"))
+        self.fit = OR.parse((cfg.get("search") or {}).get("fitness"))
         self._load_data()
         self.git = _git_commit()
         self.amp_dtype = _amp_dtype((self.cfg.get("train") or {}).get("amp_dtype"), self.device)
@@ -453,6 +460,15 @@ class Evaluator:
                 break
         self.val_x = torch.cat(val)[: int(vmax) if vmax else None]
         self.val_y = torch.cat(val_y)[: int(vmax) if vmax else None]
+        if self.fit:
+            self._train_lab, self._test_loader = train_loader, None    # test SVM: logging only
+            if "bg_stability" in self.fit["metrics"]:                  # val masks for z_nobg
+                from PIL import Image
+                from torchvision.transforms import v2
+                size = int(self.val_x.shape[-1])            # = image_size (Resize + CenterCrop)
+                tf = v2.Compose([v2.Resize(size, interpolation=v2.InterpolationMode.NEAREST), v2.CenterCrop(size)])
+                self.val_mask = torch.stack([tf(torch.from_numpy(np.array(Image.open(s_.mask_path).convert("L")))[None]) > 0
+                                             for s_ in val_loader.dataset.samples[:len(self.val_x)]])
         supervised = self.cfg.get("eval", {}).get("fitness_mode") == "svm_kappa"
         if d.get("ram_cache", True):
             xs, ys = [], []
@@ -652,6 +668,7 @@ class Evaluator:
                    "cost/gpu_hours_cum": self._gpu_hours_cum,
                    "cost/peak_gpu_mem_gb": result.get("peak_gpu_mem_gb"),
                    "cost/peak_gpu_reserved_gb": result.get("peak_gpu_reserved_gb"), "front_rank": result["front_rank"]}
+        summary.update({f"unsup/{k}": u["value"] for k, u in (result.get("unsup") or {}).items()})
         summary = {k: v for k, v in summary.items() if v is not None}
         (run.log_now if hasattr(run, "log_now") else run.log)(summary)
         if hasattr(run, "summary"):
@@ -758,7 +775,8 @@ class Evaluator:
         alphas = (ev.get("svm_fitness") or {}).get("wise_alphas")
         ssl_state = {"encoder": {k: v.detach().clone() for k, v in encoder.state_dict().items()},
                      "head": {k: v.detach().clone() for k, v in head.state_dict().items()}}
-        if alphas and anchor is not None and ev.get("fitness_mode") == "svm_kappa":
+        # fitness mode: no WiSE (its alpha is picked by kappa; kappa never selects anything there)
+        if alphas and anchor is not None and ev.get("fitness_mode") == "svm_kappa" and not self.fit:
             wise = self._wise_select(encoder, head, anchor, ssl_state, [float(a) for a in alphas], run)
         # ---- Fase D: label-free embedding evaluation on the fixed validation images
         views = self._views(encoder, head)
@@ -804,6 +822,17 @@ class Evaluator:
             pass
         emb_path = cand_dir / "val_embedding.pt"
         torch.save(views[0].cpu(), emb_path)
+        unsup = {}
+        if self.fit:                                  # label-free objectives (all ids logged, csao included)
+            emb = {"z": views[0].numpy()}
+            if hasattr(self, "val_mask"):              # same images, background zeroed by the mask
+                bs = int(self.cfg["data"].get("batch_size", 32))
+                with torch.no_grad():
+                    zn = torch.cat([head(encoder((x * m).to(self.device))).float().cpu()
+                                    for x, m in zip(self.val_x.split(bs), self.val_mask.split(bs))])
+                torch.save(zn, cand_dir / "val_embedding_nobg.pt")
+                emb["z_nobg"] = zn.numpy()
+            unsup = {"unsup": MR.compute(list(MR.METRICS), emb, k=self.fit["k"], seed=self.seed)}
         # ---- cost
         self._sample_peak()                           # profile_model resets the CUDA peak
         prof = profile(encoder, head, self.cfg["cost"], int(self.cfg["data"].get("image_size", 200)))
@@ -816,7 +845,15 @@ class Evaluator:
                     **({"protect_masks": {n: m.cpu() for n, m in masks.items()}} if masks is not None else {})},
                    ckpt)
         encoder.to(self.device), head.to(self.device)
-        return {"status": "ok", "quality": q_raw * mult, "quality_raw": q_raw, "collapse": col,
+        if self.fit and self.fit["test_svm"]:        # original SVM on TEST: logging only, never selects
+            from architecture_search.strategies.modehb.svm_on_demand import _test_loader, evaluate_checkpoint
+            if self._test_loader is None:
+                self._test_loader = _test_loader(self.cfg["data"])
+            te = evaluate_checkpoint(ckpt, {"train": self._train_lab, "validation": self._test_loader}, self.device,
+                                     scaler=False, readout="head", C=100.0)
+            unsup.update(test_kappa=float(te["kappa"]), test_f1=float(te["macro_f1"]))
+            encoder.to(self.device), head.to(self.device)
+        return {"status": "ok", "quality": q_raw * mult, **unsup, "quality_raw": q_raw, "collapse": col,
                 "collapse_multiplier": mult, "flops": prof["inference_macs"],
                 "params": prof.get("inference_parameters"), "latency_ms": prof["latency_ms_mean"],
                 "checkpoint": str(ckpt), "embedding_path": str(emb_path), "effective_specs": specs,
@@ -1176,8 +1213,11 @@ def _controller(cfg):
     if not w.get("enabled"):
         return None
     s = {**M.DEFAULTS, **cfg["search"]}
-    n_obj = 3 if s["use_latency"] else 2
+    fit = OR.parse(s.get("fitness"))
+    n_obj = OR.n_obj(fit) if fit else 3 if s["use_latency"] else 2
     kw = {k: w[k] for k in ("project", "entity", "mode") if w.get(k)}
+    if fit:
+        kw["objective_names"] = OR.names(fit)
     # one controller run per search directory: a restart RESUMES it (same panels, no frozen copies)
     # The SVM fitness is part of the controller identity: same dir re-run with another C/kappa_weight
     # gets a NEW controller (no C=0.1 and C=100 curves mixed). Legacy fitness (C=0.1, kw=0.75) keeps the old id.

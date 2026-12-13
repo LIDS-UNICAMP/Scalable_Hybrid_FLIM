@@ -1,0 +1,20 @@
+# python -m architecture_search.strategies.hmodehb.run_hsearch --config experiments/architecture_search/runs/meta_fitness/hmodehb/coffee/clid_derived.yaml
+# Label-free fitness (single): unsupervised metric(s) + FLOPs; kappa only logged.
+yaml_s: [../../../../search_spaces/hmodehb_b0b4/base.yaml]
+arm: B   # LEMONADE (arms/B.yaml)
+dataset: coffee
+seed: 42
+resume: false
+fitness:
+  mode: single
+  metrics:
+    clid_derived: {enabled: true}
+  include_flops: true
+  include_params: false
+resources:   # fill from the hpc-execution throughput measurement (strings fall back to code defaults)
+  host: TO_MEASURE
+  num_workers: TO_MEASURE
+  ram_cache_gb: TO_MEASURE
+  gpu_process_cap_gb: TO_MEASURE
+paths:
+  state_dir: "artifacts/meta_fitness/hmodehb/clid_derived/coffee/state"

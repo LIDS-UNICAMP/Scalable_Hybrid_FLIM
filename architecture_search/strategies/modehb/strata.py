@@ -242,7 +242,7 @@ def next_band(counts: Dict[str, int], sc: dict) -> str:
     return min(order, key=lambda n: (counts.get(n, 0) / max(w[n], 1e-9), -order.index(n)))
 
 
-def band_promotions(cands: Sequence[dict], n: int, sc: dict, select: Callable) -> List[int]:
+def band_promotions(cands: Sequence[dict], n: int, sc: dict, select: Callable, *, rank_fill: bool = False) -> List[int]:
     """v4 promotion BY BAND. ``cands``: dicts with ``F`` (1-quality, flops) and ``stratum``.
 
     * slots per band proportional to ``band_weights`` over the bands that have candidates
@@ -282,8 +282,11 @@ def band_promotions(cands: Sequence[dict], n: int, sc: dict, select: Callable) -
         rest = [i for i, c in enumerate(cands) if i not in chosen]
         if not rest:
             break
-        rest.sort(key=lambda i: (cands[i]["F"][0], -order.index(cands[i]["stratum"])
-                                 if cands[i]["stratum"] in order else 0))
+        if rank_fill:   # fitness mode: front rank + crowding over all objectives (no F[0] = quality)
+            rest = [rest[j] for j in select(np.array([cands[i]["F"] for i in rest]), len(rest))]
+        else:
+            rest.sort(key=lambda i: (cands[i]["F"][0], -order.index(cands[i]["stratum"])
+                                     if cands[i]["stratum"] in order else 0))
         chosen.append(rest[0])
         left -= 1
     extra = int(sc.get("explore_extra", 0))

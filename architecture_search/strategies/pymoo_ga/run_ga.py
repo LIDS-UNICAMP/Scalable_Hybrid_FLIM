@@ -28,6 +28,7 @@ for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ[_v] = _T
 
 import argparse
+import copy
 import csv
 import json
 import multiprocessing as mp
@@ -47,9 +48,15 @@ from pymoo.core.mixed import MixedVariableDuplicateElimination, MixedVariableGA,
 from pymoo.core.population import Population
 from pymoo.core.problem import ElementwiseProblem
 from pymoo.core.variable import Binary, Choice, Integer, Real
+from pymoo.algorithms.soo.nonconvex.ga import FitnessSurvival
+from pymoo.operators.survival.rank_and_crowding import RankAndCrowding
+from pymoo.util.display.multi import MultiObjectiveOutput
 from tqdm import tqdm
 
+from architecture_search.objectives import registry as OR
+from architecture_search.selection.promotion import select_promotions
 from architecture_search.strategies.pymoo_ga import data, space
+from infrastructure.ray.schema import read as read_yaml
 
 REPO = Path(__file__).resolve().parents[3]
 SPIFIL_REPO = Path("/dados/home/moliveira/SPiFiL")
@@ -136,10 +143,10 @@ def write_rows(path, rows):
         f.flush()
 
 
-def load_cfgs(config_dir, dataset, residual: bool):
-    """(ga_cfg, ds_cfg, space) do dataset; residual troca o YAML do espaco."""
+def load_cfgs(config_dir, dataset, residual: bool, ga_cfg=None):
+    """(ga_cfg, ds_cfg, space) do dataset; residual troca o YAML do espaco; ga_cfg dado (--config) vence ga.yaml."""
     config_dir = Path(config_dir)
-    ga_cfg = yaml.safe_load((config_dir / "ga.yaml").read_text())
+    ga_cfg = copy.deepcopy(ga_cfg) if ga_cfg else yaml.safe_load((config_dir / "ga.yaml").read_text())
     ds_cfg = data.load_dataset_cfg(dataset, config_dir)
     sp = space.load_space(config_dir / ("search_space_residual.yaml" if residual else "search_space.yaml"), ds_cfg)
     return ga_cfg, ds_cfg, sp
@@ -148,25 +155,56 @@ def load_cfgs(config_dir, dataset, residual: bool):
 
 
 class _Problem(ElementwiseProblem):
-    def __init__(self, sp, runner):
-        super().__init__(vars=space.pymoo_vars(sp), n_obj=1, elementwise_runner=runner)
+    def __init__(self, sp, runner, n_obj=1):
+        super().__init__(vars=space.pymoo_vars(sp), n_obj=n_obj, elementwise_runner=runner)
+
+
+def _unsup_view(r):
+    """Row -> the record ``objectives.registry`` reads (status, unsup, flops, params)."""
+    return {"status": r.get("status"), "unsup": json.loads(r.get("unsup_json") or "{}"),
+            "flops": r.get("flops"), "params": r.get("params")}
+
+
+def _survival(spec, runner):
+    """pymoo survival (RankAndCrowding when >1 objective); clid_derived: F of every individual is
+    recomputed over the whole archive before each survival."""
+    base = RankAndCrowding if OR.n_obj(spec) > 1 else FitnessSurvival
+
+    class _ArchiveSurvival(base):
+        def _do(self, problem, pop, *a, **kw):
+            if OR.CLID in spec["metrics"]:
+                F = runner.archive_F()
+                pop.set("F", np.array([F[runner.by_x[id(x)][2]] for x in pop.get("X")], float))
+            return super()._do(problem, pop, *a, **kw)
+    return _ArchiveSurvival()
 
 
 class _Runner:
     """elementwise_runner do pymoo: manda a geracao para o Pool e guarda as linhas (results.csv)."""
 
-    def __init__(self, pool, kw, path, colour):
-        self.pool, self.kw, self.path, self.colour = pool, kw, path, colour
+    def __init__(self, pool, kw, path, colour, spec=None):
+        self.pool, self.kw, self.path, self.colour, self.spec = pool, kw, path, colour, spec
         self.gen, self.idx, self.rows, self.by_x = 0, 0, [], {}
+
+    def archive_F(self):
+        """Objective vectors of every row so far (fitness mode); clid_derived over the archive."""
+        return OR.matrix([_unsup_view(r) for r in self.rows], self.spec)
 
     def __call__(self, f, X):
         rows = evaluate_many(self.pool, [("genome", x, self.kw) for x in X],
                              desc=f"avaliacoes g{self.gen}", colour=self.colour, position=2)
-        for x, r in zip(X, rows):
+        n0 = len(self.rows)
+        for n, (x, r) in enumerate(zip(X, rows)):
             r.update(stage="ga", gen=self.gen, eval_idx=self.idx)
             self.idx += 1
-            self.by_x[id(x)] = (x, r)
+            self.by_x[id(x)] = (x, r, n0 + n)      # (genome, row, index in self.rows)
         self.rows += rows
+        if self.spec:                   # kappa never here: label-free objectives + cost
+            F = self.archive_F()[n0:]
+            for r, f in zip(rows, F):
+                r.update(objective=float(np.mean(f)), objectives=json.dumps(f))
+            write_rows(self.path, rows)
+            return [{"F": f} for f in F]
         write_rows(self.path, rows)
         return [{"F": float(r["objective"])} for r in rows]
 
@@ -251,8 +289,10 @@ def run_one(pool, dataset, pct, split, ga_cfg, ds_cfg, sp, run_dir, warm_dir, po
             "dataset": dataset, "pct": pct, "split": split, "pop_size": pop_size, "n_gen_max": n_gen_max}
     (run_dir / "run_meta.json").write_text(json.dumps(meta, indent=2, default=str))
 
-    runner = _Runner(pool, _kw(dataset, pct, split, ds_cfg, sp, ga_cfg, seed), run_dir / "results.csv", colours["evals"])
-    problem = _Problem(sp, runner)
+    spec = OR.parse(ga_cfg.get("fitness"))
+    runner = _Runner(pool, _kw(dataset, pct, split, ds_cfg, sp, ga_cfg, seed), run_dir / "results.csv", colours["evals"],
+                     spec)
+    problem = _Problem(sp, runner, OR.n_obj(spec) if spec else 1)
     warm = []
     if warm_dir is not None and (warm_dir / "top_k.csv").exists():
         with open(warm_dir / "top_k.csv", newline="") as f:
@@ -261,13 +301,16 @@ def run_one(pool, dataset, pct, split, ga_cfg, ds_cfg, sp, run_dir, warm_dir, po
     rnd = MixedVariableSampling().do(problem, max(pop_size - len(warm), 0), random_state=np.random.default_rng(seed)).get("X")
     X0 = np.empty(len(warm) + len(rnd), dtype=object)
     X0[:] = warm + list(rnd)
+    mo = {} if not spec else {"survival": _survival(spec, runner),
+                              **({"output": MultiObjectiveOutput()} if OR.n_obj(spec) > 1 else {})}
     algo = MixedVariableGA(pop_size=pop_size, sampling=Population.new(X=X0),
-                           eliminate_duplicates=MixedVariableDuplicateElimination() if ga_cfg["ga"]["eliminate_duplicates"] else None)
+                           eliminate_duplicates=MixedVariableDuplicateElimination() if ga_cfg["ga"]["eliminate_duplicates"] else None,
+                           **mo)
     algo.setup(problem, termination=("n_gen", n_gen_max), seed=seed, verbose=False)
 
     hist, stop = [], None
     gbar = tqdm(total=n_gen_max, desc=f"{dataset} p{pct} s{split}", colour=colours["generations"], position=1,
-                leave=False, dynamic_ncols=True)
+                leave=False, dynamic_ncols=True, mininterval=30, file=sys.stderr)
     while stop is None:
         runner.gen = len(hist) + 1
         n0 = len(runner.rows)
@@ -291,7 +334,12 @@ def run_one(pool, dataset, pct, split, ga_cfg, ds_cfg, sp, run_dir, warm_dir, po
     gbar.close()
 
     seen, top = set(), []
-    for r in sorted(_ok(runner.rows), key=lambda r: float(r["objective"])):
+    order = sorted(_ok(runner.rows), key=lambda r: float(r["objective"]))
+    if spec and order:              # fitness mode: front rank + crowding on the archive objectives
+        okr = [i for i, r in enumerate(runner.rows) if r["status"] == "ok"]
+        AF = runner.archive_F()
+        order = [runner.rows[okr[j]] for j in select_promotions([AF[i] for i in okr], len(okr))]
+    for r in order:
         if r["cfg_hash"] not in seen and len(top) < ga_cfg["ga"]["top_k"]:
             seen.add(r["cfg_hash"])
             top.append({**r, "rank": len(top) + 1})
@@ -343,6 +391,7 @@ def _estimate(pool, args, ga_cfg, datasets):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", help="YAML (yaml_s inherits ga.yaml); run options under run: {datasets, pcts, splits, ...}")
     ap.add_argument("--config-dir", default=str(Path(__file__).resolve().parents[3] / "experiments" / "architecture_search" / "search_spaces"))
     ap.add_argument("--progressive-nas", metavar="YAML", help="opt-in progressive SPiFiL NAS configuration")
     ap.add_argument("--nas-mode", choices=("train", "search"))
@@ -374,6 +423,14 @@ def main():
         print(json.dumps(result, indent=2))
         return
     ga_cfg = yaml.safe_load((Path(args.config_dir) / "ga.yaml").read_text())
+    own = None
+    if args.config:                 # YAML-only run: every option lives in the YAML
+        own = ga_cfg = read_yaml(args.config)
+        for k, v in (ga_cfg.get("run") or {}).items():
+            setattr(args, k, v)
+        spec = OR.parse(ga_cfg.get("fitness"))
+        if spec and "bg_stability" in spec["metrics"]:
+            raise OR.FitnessSpecError("GA has no background-free embedding: disable fitness.metrics.bg_stability")
     par, sm = ga_cfg["parallel"], ga_cfg["smoke"]
     args.n_jobs = args.n_jobs or par["n_jobs"]
     gpus = par["gpus"] if args.gpus is None else args.gpus
@@ -386,7 +443,7 @@ def main():
             return _estimate(pool, args, ga_cfg, datasets)
         plan = []
         for ds in datasets:
-            g, ds_cfg, sp = load_cfgs(args.config_dir, ds, args.residual)
+            g, ds_cfg, sp = load_cfgs(args.config_dir, ds, args.residual, own)
             if args.smoke:
                 g["results_dir"] = g["smoke_results_dir"]
                 g["cache"]["path"] = str(Path(g["smoke_results_dir"]) / "cache.sqlite")

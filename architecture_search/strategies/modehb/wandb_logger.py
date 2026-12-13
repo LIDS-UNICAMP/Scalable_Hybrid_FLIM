@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import itertools
 import math
 import os
 import socket
@@ -285,10 +286,12 @@ class ControllerRun(_BaseRun):
 
     def __init__(self, *, ref_point: Sequence[float], max_fidelity: float, name: str | None = None,
                  config: Mapping[str, Any] | None = None, tags: Sequence[str] | None = None,
-                 group: str | None = None, stagnation_window: int = STAGNATION_WINDOW, **kw):
+                 group: str | None = None, stagnation_window: int = STAGNATION_WINDOW,
+                 objective_names: Sequence[str] | None = None, **kw):
         cfg = {"ref_point": list(ref_point), "max_fidelity": max_fidelity, "dashboard": DASHBOARD_NAME, **(config or {})}
         super().__init__(name=name, config=cfg, tags=list(tags or ["controller"]), group=group or "controller", **kw)
         self.ref_point = np.asarray(ref_point, dtype=float)
+        self.objective_names = list(objective_names or [])   # fitness mode: one scatter per objective pair
         self.max_fidelity = max_fidelity
         self.window = stagnation_window
         self._archive: list[np.ndarray] = []          # cumulative max-fidelity objectives
@@ -414,6 +417,16 @@ class ControllerRun(_BaseRun):
                 data["pareto/table"] = scat
                 data["pareto/quality_vs_flops"] = wandb.plot.scatter(
                     scat, x="flops", y="quality", title=f"Pareto quality x FLOPs (gen {generation})")
+        sp = list(self._scatter_pts.values())
+        if hi and len(self.objective_names) >= 2 and sp:   # N objectives: every pair, max-fidelity archive
+            O = np.asarray([p["objectives"] for p in sp], dtype=float)
+            om = pareto_mask(O)
+            for a, b in itertools.combinations(range(len(self.objective_names)), 2):
+                na, nb = self.objective_names[a], self.objective_names[b]
+                t = wandb.Table(columns=["id", na, nb, "front"],
+                                data=[[str(p.get("id")), float(O[i, a]), float(O[i, b]),
+                                       "non-dominated" if om[i] else "dominated"] for i, p in enumerate(sp)])
+                data[f"pareto_obj/{na}_vs_{nb}"] = wandb.plot.scatter(t, x=na, y=nb, title=f"{na} x {nb} (minimised)")
         # live Pareto over EVERY evaluation (all fidelities): moves after each candidate.
         # front = non-dominated within the same fidelity (fidelities are not comparable).
         allp = [p for p in self._all_pts.values() if p.get("quality") is not None and p.get("flops") is not None]

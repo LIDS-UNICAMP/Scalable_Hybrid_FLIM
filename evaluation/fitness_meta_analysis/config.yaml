@@ -1,0 +1,18 @@
+# python -m evaluation.fitness_meta_analysis.run --config evaluation/fitness_meta_analysis/config.yaml
+metrics_csv:                       # one or more clustering_evaluation/metrics.csv
+  - results/clustering_evaluation/metrics.csv
+search_state: []                   # optional search_state.json paths (HV and population per generation)
+results_dir: results/fitness_meta_analysis   # never overwritten: an existing dir gets a timestamped sibling
+steps: [analysis, figures, wandb]  # figures alone: steps [figures] + csv_dir below
+csv_dir: null                      # results dir whose CSVs regenerate the figures (steps: [figures])
+seed: 42
+analysis:
+  topk: 10
+  test_size: 0.25
+  folds: 5
+  direction: {}                    # metric: min when lower is better (default: higher is better)
+wandb:
+  enabled: false
+  project: fitness_meta_analysis
+  entity: null
+  mode: online                     # online | offline

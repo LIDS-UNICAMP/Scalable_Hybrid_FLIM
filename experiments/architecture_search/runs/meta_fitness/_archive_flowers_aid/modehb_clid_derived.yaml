@@ -1,0 +1,14 @@
+# python -m architecture_search.strategies.modehb.run_search --config experiments/architecture_search/runs/meta_fitness/modehb_clid_derived.yaml
+# Label-free fitness (single): objectives = unsupervised metric(s) + FLOPs; kappa only logged.
+yaml_s: [../../search_spaces/modehb/search_v4.yaml]
+dataset: flowers
+seed: 42
+resume: false
+fitness:
+  mode: single
+  metrics:
+    clid_derived: {enabled: true}
+  include_flops: true
+  include_params: false
+paths:
+  state_dir: "artifacts/meta_fitness/modehb_clid_derived/{dataset}/state"

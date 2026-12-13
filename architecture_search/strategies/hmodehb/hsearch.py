@@ -24,6 +24,8 @@ import time
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
+from architecture_search.objectives import registry as OR
+from architecture_search.selection.promotion import select_promotions
 from architecture_search.strategies.hmodehb import bk as BK, fitness_v2 as FV, integrity as I
 from architecture_search.strategies.lemonade.lemonade import LemonadeSearch   # arm B (H-LEM); plain MODEHB when lemonade is off
 from architecture_search.strategies.modehb import modehb as M, strata as S
@@ -44,9 +46,10 @@ class HMODEHB(LemonadeSearch):
             raise FV.FitnessConfigError("fitness v2: latencia nao e objetivo (use_latency: false)")
         ob = cfg.get("objective_bounds") or {}
         want = {"flops_lo": FV.FLOPS_BOUNDS[0], "flops_hi": FV.FLOPS_BOUNDS[1]}
-        if any(float(ob[k]) != v for k, v in want.items() if k in ob) or set(ob) - set(want):
-            raise FV.FitnessConfigError(f"objective_bounds deve ser {want}, veio {ob}")
-        cfg["objective_bounds"] = want
+        if not OR.parse(cfg.get("fitness")):   # legacy kappa_flops: fixed bounds (fitness mode: registry bounds)
+            if any(float(ob[k]) != v for k, v in want.items() if k in ob) or set(ob) - set(want):
+                raise FV.FitnessConfigError(f"objective_bounds deve ser {want}, veio {ob}")
+            cfg["objective_bounds"] = want
         cfg["stratified"] = BK.stratified_block(cfg.get("stratified"))
         super().__init__(cfg, evaluate, output_dir, logger=logger, spifil_repair=spifil_repair, param_fn=param_fn)
         BK.check_strat(self.strat)
@@ -172,7 +175,7 @@ class HMODEHB(LemonadeSearch):
         if result.get("status", "ok") == "ok" and p_meas is not None and int(p_meas) > BK.HARD_CAP:
             result = {**result, "status": "failed", "infeasible": "param_cap", "reason": "param_cap",
                       "error": f"params {p_meas} > teto {BK.HARD_CAP}"}
-        F = FV.objectives(result)
+        F = self._objectives(result)          # legacy: == FV.objectives (bounds forced above)
         rec = {"job": len(jobs), "cand_id": cand_id, "parent_id": parent_id,
                "generation": generation, "rung": rung, "fidelity": fid, "role": role, "twin_of": twin_of,
                "genome": genome, "arch_hash": M.arch_hash(genome),
@@ -186,6 +189,7 @@ class HMODEHB(LemonadeSearch):
                **({"inherit": {k: v for k, v in ctx["inherit"].items() if k != "effective_specs"}}
                   if ctx.get("inherit") else {})}
         jobs.append(rec)
+        self._record_added()
         if not cost_free:
             self.state["gpu_hours"] += float(result.get("gpu_hours", 0.0) or 0.0)
         self._save()
@@ -306,6 +310,9 @@ class HMODEHB(LemonadeSearch):
         for j in self.state["jobs"]:
             if j["role"] != "search" or j["status"] != "ok" or float(j["fidelity"]) != fid or not j.get("bk"):
                 continue
+            if self.fit:                      # fitness mode: picked below by front rank + crowding
+                out.setdefault(j["bk"], []).append(j)
+                continue
             cur = out.get(j["bk"])
             key = (j["F"][0], j["F"][1])
             if cur is None or key < (cur["F"][0], cur["F"][1]):
@@ -314,4 +321,12 @@ class HMODEHB(LemonadeSearch):
                                 "params": j["result"].get("params"), "flops": j["result"].get("flops"),
                                 "checkpoint": j["result"].get("checkpoint"),
                                 "checkpoint_sha256": j["result"].get("checkpoint_sha256"), "fidelity": fid}
+        if self.fit:
+            for bk, js in out.items():
+                j = js[select_promotions([x["F"] for x in js], 1, self.cfg["tie_breaker"])[0]]
+                out[bk] = {"cand_id": j["cand_id"], "cand_key": j["cand_key"], "F": j["F"],
+                           "kappa_val_orig": j["result"].get("kappa_val_orig", j["result"].get("fitness_kappa")),
+                           "unsup": j["result"].get("unsup"), "params": j["result"].get("params"),
+                           "flops": j["result"].get("flops"), "checkpoint": j["result"].get("checkpoint"),
+                           "checkpoint_sha256": j["result"].get("checkpoint_sha256"), "fidelity": fid}
         return {"fitness_sig": self.fitness_sig, "fidelity": fid, "best": out}

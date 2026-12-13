@@ -75,6 +75,7 @@ import copy
 import hashlib
 import json
 import math
+import sys
 import time
 import warnings
 from pathlib import Path
@@ -82,10 +83,12 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import numpy as np
 from dehb.optimizers.dehb import DEHBBase
+from tqdm import tqdm
 
 from architecture_search.decision.constraints import widths_monotonic
 from architecture_search.decision.pareto import (REF_POINT, crowding_distance, dominates, epsnet, front_ranks,
                                                  hv_contributions, hypervolume, nondominated_fronts)
+from architecture_search.objectives import registry as OR
 from architecture_search.objectives.kappa_flops import FAIL_OBJ, FLOPS_HI, FLOPS_LO, LAT_HI, objectives
 from architecture_search.selection.promotion import mo_select, select_promotions
 from architecture_search.strategies.modehb import external_seed as ES, strata as S
@@ -603,7 +606,9 @@ class MODEHB:
         self.fidelities = [float(f) for f in self.cfg["fidelities"]]
         if sorted(self.fidelities) != self.fidelities or len(set(self.fidelities)) < 2:
             raise ValueError("fidelities must be strictly increasing, >= 2 values")
-        self.n_obj = 3 if self.cfg["use_latency"] else 2
+        # ``fitness: {mode: ...}``: label-free objectives (objectives/registry.py), kappa never selects
+        self.fit = OR.parse(self.cfg.get("fitness"))
+        self.n_obj = OR.n_obj(self.fit) if self.fit else 3 if self.cfg["use_latency"] else 2
         self.ref = np.full(self.n_obj, float(self.cfg["ref_point"]))
         self.repair_kw = dict(image_size=int(self.cfg["image_size"]),
                               min_spatial=int(self.cfg["min_spatial"]),
@@ -756,6 +761,7 @@ class MODEHB:
             self._bracket_job0 = 0
             self._calibrate()
         b = 0
+        bbar = tqdm(total=self.cfg["max_brackets"], desc="brackets", mininterval=30, file=sys.stderr)
         while not self._budget_exhausted(b):
             self.state["bracket"] = b
             self.state["stage"] = 1 if b < int(self.cfg["stage1_brackets"]) else 2
@@ -764,6 +770,10 @@ class MODEHB:
             self._log_bracket(b)
             b += 1
             self._save()
+            bbar.update()
+        bbar.close()
+        self._ebar().close()
+        self._evbar = None
         self.state["done"] = True
         self._save()
         return self.state
@@ -786,7 +796,8 @@ class MODEHB:
         ns, fids = self.bracket(b)
         first_hb = b < len(self.fidelities)
         rung_records: List[List[dict]] = []
-        for k, (n, fid) in enumerate(zip(ns, fids)):
+        for k, (n, fid) in enumerate(tqdm(list(zip(ns, fids)), desc=f"bracket {b} rungs", leave=False,
+                                          mininterval=30, file=sys.stderr)):
             recs = []
             if k > 0 and first_hb:
                 prev = [r for r in rung_records[-1] if r["status"] == "ok"]   # failures never promoted
@@ -967,8 +978,34 @@ class MODEHB:
         return names[k % len(names)]
 
     def _quality_path(self, cand_id):
-        return {float(j["fidelity"]): float(j["result"].get("quality", 0.0)) for j in self.state["jobs"]
+        return {float(j["fidelity"]): self._q(j) for j in self.state["jobs"]
                 if j["cand_id"] == cand_id and j["role"] == "search" and j["status"] == "ok"}
+
+    def _q(self, j):
+        """Scalar quality of a job: label-free from F in fitness mode (never kappa), else result quality."""
+        return OR.quality(j["F"], self.fit) if self.fit else float(j["result"].get("quality", 0.0))
+
+    def _objectives(self, result):
+        if self.fit:
+            return OR.objectives(result, self.fit)
+        return objectives(result, self.cfg["use_latency"], self.cfg["objective_bounds"])
+
+    def _record_added(self):
+        """After a job is appended: clid_derived recomputed over the whole archive (every evaluated
+        record) so every later selection/promotion reads up-to-date F; progress bar."""
+        if self.fit and OR.CLID in self.fit["metrics"]:
+            jobs = self.state["jobs"]
+            for j, F in zip(jobs, OR.matrix([j["result"] for j in jobs], self.fit)):
+                j["F"] = F
+            for sp in self.state["subpops"].values():
+                for m in sp:
+                    m["F"] = jobs[m["job"]]["F"]
+        self._ebar().update()
+
+    def _ebar(self):
+        if getattr(self, "_evbar", None) is None:
+            self._evbar = tqdm(total=self.cfg["max_evaluations"], desc="evaluations", mininterval=30, file=sys.stderr)
+        return self._evbar
 
     def _promote(self, prev, F, n, fid_prev, b):
         """[(index into prev, exploratory?)]. Stratified: protected quotas (strata.py)."""
@@ -978,7 +1015,8 @@ class MODEHB:
             cands = [{"F": r["F"], "stratum": r.get("stratum") or S.names(sc)[0],
                       "slope": learning_slope(self._quality_path(r["cand_id"]))} for r in prev]
             counts = self.state.setdefault("promo_counts", {}).setdefault(str(fid_prev), {})
-            idx = S.band_promotions(cands, n, sc, lambda Fs, k: select_promotions(Fs, k, self.cfg["tie_breaker"]))
+            idx = S.band_promotions(cands, n, sc, lambda Fs, k: select_promotions(Fs, k, self.cfg["tie_breaker"]),
+                                    rank_fill=bool(self.fit))
             for i in idx:
                 counts[cands[i]["stratum"]] = counts.get(cands[i]["stratum"], 0) + 1
             return [(i, j >= n) for j, i in enumerate(idx)]
@@ -1010,7 +1048,7 @@ class MODEHB:
                 break
             path = self._quality_path(cur["cand_id"])
             lower = [q for fl, q in path.items() if fl < float(cur["fidelity"])]
-            gain = float(cur["result"].get("quality", 0.0)) - (max(lower) if lower else 0.0)
+            gain = self._q(cur) - (max(lower) if lower else 0.0)
             if gain < float(sc["extension_min_gain"]):
                 break
             nxt = self._evaluate(cur["genome"], f, parent_id=cur["cand_id"], generation=b, rung=-1,
@@ -1094,7 +1132,7 @@ class MODEHB:
         if not sp:
             return []
         F = np.array([m["F"] for m in sp])
-        if (self.strat or {}).get("parent_select") == "quality":   # v4: no FLOPs pressure on DE parents
+        if (self.strat or {}).get("parent_select") == "quality" and not self.fit:   # v4: no FLOPs pressure on DE parents
             return [np.asarray(sp[i]["vector"], float) for i in np.argsort(F[:, 0], kind="stable")[:min(n, len(sp))]]
         return [np.asarray(sp[i]["vector"], float) for i in select_promotions(F, min(n, len(sp)),
                                                                               self.cfg["tie_breaker"])]
@@ -1186,7 +1224,7 @@ class MODEHB:
             if result.get("status", "ok") == "ok" and p_meas is not None and int(p_meas) > self.strat["param_cap"]:
                 result = {**result, "status": "failed", "infeasible": "param_cap",
                           "error": f"params {p_meas} > cap {self.strat['param_cap']}"}
-        F = objectives(result, self.cfg["use_latency"], self.cfg["objective_bounds"])
+        F = self._objectives(result)
         rec = {"job": len(self.state["jobs"]), "cand_id": cand_id, "parent_id": parent_id,
                "generation": generation, "rung": rung, "fidelity": fid, "role": role, "twin_of": twin_of,
                "genome": genome, "arch_hash": arch_hash(genome),
@@ -1199,6 +1237,7 @@ class MODEHB:
                   if ctx.get("inherit") else {}),
                **({"stratum": stratum, "params_est": p_est} if self.strat is not None else {})}
         self.state["jobs"].append(rec)
+        self._record_added()
         if not cost_free:
             self.state["gpu_hours"] += float(result.get("gpu_hours", 0.0) or 0.0)
         self._save()
@@ -1356,6 +1395,11 @@ class MODEHB:
     # ---- reporting
     def rank_of(self, result, fidelity) -> int:
         """Non-dominated front rank (0 = Pareto) of ``result`` among ok jobs at ``fidelity``."""
+        if self.fit:   # clid_derived over the archive + this result
+            jobs = [j for j in self.state["jobs"] if j["status"] == "ok"]
+            M_ = OR.matrix([j["result"] for j in jobs] + [result], self.fit)
+            F = [f for j, f in zip(jobs, M_) if j["fidelity"] == fidelity] + [M_[-1]]
+            return int(front_ranks(np.array(F))[-1])
         F = [j["F"] for j in self.state["jobs"] if j["status"] == "ok" and j["fidelity"] == fidelity]
         F.append(objectives(result, self.cfg["use_latency"], self.cfg["objective_bounds"]))
         return int(front_ranks(np.array(F))[-1])
@@ -1379,7 +1423,7 @@ class MODEHB:
                 "quality": j["result"].get("quality"), "flops": j["result"].get("flops"),
                 "init": j["genome"]["init"], "ssl": j["genome"]["ssl"], "reg": j["genome"]["reg"],
                 "depth": j["genome"]["depth"], "role": j["role"], "kappa": j["result"].get("fitness_kappa"),
-                "params": j["result"].get("params"), "stratum": j.get("stratum")}
+                "params": j["result"].get("params"), "stratum": j.get("stratum"), "unsup": j["result"].get("unsup")}
                for j in self.state["jobs"][start:] if j["status"] == "ok" and j["fidelity"] in self.fidelities]
         try:
             self.logger.log_generation(pts, self.fidelities[-1], b, self.state["gpu_hours"],
@@ -1424,7 +1468,7 @@ class MODEHB:
                        "depth": j["genome"]["depth"], "role": j["role"],
                        "spifil_images_per_class": j["genome"].get("spifil_images_per_class"),
                        "kappa": j["result"].get("fitness_kappa"), "params": j["result"].get("params"),
-                       "stratum": j.get("stratum")}
+                       "stratum": j.get("stratum"), "unsup": j["result"].get("unsup")}
                       for j in self.state["jobs"][start:] if j["status"] == "ok" and j["fidelity"] in self.fidelities]
             n_prom = sum(1 for j in self.state["jobs"][start:] if j["resumed_from"] is not None)
             try:   # wandb_logger.ControllerRun.log_generation (I10)

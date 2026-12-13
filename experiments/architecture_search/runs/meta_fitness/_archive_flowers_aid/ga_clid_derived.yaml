@@ -1,0 +1,13 @@
+# python -m architecture_search.strategies.pymoo_ga.run_ga --config experiments/architecture_search/runs/meta_fitness/ga_clid_derived.yaml
+# Label-free fitness (single): objectives = unsupervised metric(s) + FLOPs; kappa only logged.
+yaml_s: [../../search_spaces/ga.yaml]
+run: {datasets: [aid], pcts: [100], splits: [1], resume: false}
+seeds: {base: 42}
+fitness:
+  mode: single
+  metrics:
+    clid_derived: {enabled: true}
+  include_flops: true
+  include_params: false
+results_dir: artifacts/meta_fitness/ga_clid_derived
+cache: {path: artifacts/meta_fitness/ga_cache.sqlite}   # rows keep all unsup ids: shared by every ga_* yaml

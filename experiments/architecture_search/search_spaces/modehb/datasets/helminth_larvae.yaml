@@ -1,0 +1,26 @@
+name: helminth_larvae
+layout: organized
+root: ~/datasets/organized/helminth_larvae   # same images/masks as data/to_modules/new_split_parasito (renumbered); its splits have validation == train
+images_dir: "{root}/orig"
+masks_dir: "{root}/label"
+split_json: "{root}/splits/split{split}.json"   # fixed split, validation disjoint from train
+split: 1
+splits: [1]
+pcts: [100]
+train_key: train
+eval:
+  source: validation         # search: validation only, no labels
+  search_uses_labels: false
+  final_test_key: test
+expected_counts:
+  train: 2460
+  validation: 527
+  test: 527
+image_size: 224
+image_ext: png
+labels_json: "{root}/classes.json"
+label_source: filename_prefix
+classes: {1: Impurities, 2: Strongyloides stercoralis}
+n_classes: 2
+impurity_class: 1
+has_mask: true

@@ -1,0 +1,19 @@
+name: coffee
+layout: organized
+root: ~/datasets/organized/coffee
+images_dir: "{root}/orig"
+masks_dir: null              # no masks
+split_json: "{root}/splits_incremental/split{split}/data_descriptor_perc{pct}.json"
+train_key: train
+eval:
+  source: validation
+pcts: [100]
+splits: [1, 2, 3]
+classes: {1: "1", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9"}
+n_classes: 9
+impurity_class: null
+paper_classes: ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+has_mask: false
+native_size: 384
+image_ext: jpg
+search_space_overrides: {}
