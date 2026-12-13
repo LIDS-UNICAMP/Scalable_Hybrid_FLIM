@@ -1,0 +1,10 @@
+model: ijepa_vitg16_22k
+loader: ijepa
+splits: [1, 2, 3]
+pcts: [1, 5, 25, 50, 75, 100]
+batch: 4
+n_px: 64
+tf32: true
+fm_emb: true
+so2: true
+out: /dados/home/moliveira/artifacts/coconut_fapesp/fm/ijepa_g.jsonl

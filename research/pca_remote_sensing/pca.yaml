@@ -1,0 +1,9 @@
+ckpt: artifacts/modehb_hybrid_C01_final/remote_sensing/state/seed42/candidates/c00004/f200/encoder.pt
+run_config: artifacts/modehb_hybrid_C01_final/remote_sensing/state/seed42/config_resolved.yaml
+fm_emb: /exps/moliveira/benchmark/emb
+fms: {DINOv2 giant: dinov2-giant, AIMv2 3B (Apple): aimv2-3B-patch14-448, ResNet-50: resnet50.a1_in1k}
+tsne_only: [ResNet-50]
+classes: /dados/home/moliveira/datasets/organized/remote_sensing/classes.json
+out: research/pca_remote_sensing
+seed: 42
+seeds: [0, 1, 2, 3, 4]

@@ -207,3 +207,14 @@ docs/diagrams/
 # saida gerada pelo attention_gradcam.py
 research/attention_gradcam/gradcam.png
 structure_claude/
+
+# Imagens de research/
+research/**/*.png
+research/**/*.jpg
+research/**/*.jpeg
+research/**/*.gif
+research/**/*.bmp
+research/**/*.tif
+research/**/*.tiff
+research/**/*.svg
+research/**/*.webp

@@ -1,0 +1,10 @@
+model: convnextv2-pico-1k-224
+loader: convnextv2
+splits: [2]
+pcts: [1, 5, 25, 50, 75, 100]
+batch: 16
+n_px: 64
+tf32: true
+fm_emb: true
+so2: true
+out: /dados/home/moliveira/artifacts/coconut_fapesp/fm/convnextv2_s2.jsonl

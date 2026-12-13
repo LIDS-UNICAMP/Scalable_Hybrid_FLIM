@@ -1,0 +1,10 @@
+model: dinov2-giant
+loader: dinov2
+splits: [1, 2, 3]
+pcts: [5]
+batch: 4
+n_px: 64
+tf32: true
+fm_emb: true
+so2: true
+out: /dados/home/moliveira/artifacts/coconut_fapesp/fm/dinov2_p5.jsonl

@@ -1,0 +1,31 @@
+# HAM10000, split1_modehb train + validation (test never read). Run from the repo root:
+#   python -m evaluation.clustering.extract_embeddings --config evaluation/clustering/config.yaml
+#   python -m evaluation.clustering.run_evaluation --config evaluation/clustering/config.yaml
+gpu: 2                                  # athena: only GPU 2 or 3
+seed: 42
+tsne_perplexity: 30
+run_config: artifacts/modehb_hybrid_C01_2049/ham10000/state/seed42/config_resolved.yaml
+ckpt: artifacts/modehb_hybrid_C01_2049/ham10000/state/seed42/candidates/c00001/f100/encoder.pt
+mask_dir: /dados/home/moliveira/datasets/ham10000/masks/isic2018
+seg_dir: /exps/moliveira/clustering_ham10000/seg_orig
+emb_dir: /exps/moliveira/clustering_ham10000/emb
+fm_code: /dados/home/moliveira/exps/discovery_code
+fm_emb: /exps/moliveira/benchmark/emb
+fms: {DINOv2 giant: dinov2, AIMv2 3B: aimv2}     # title: discovery_code/benchmark/<module>.py
+classes: /dados/home/moliveira/datasets/organized/ham10000/classes.json
+out: results/clustering_ham10000
+# label-free metrics (README "Label-free metrics"); each one can be switched off
+unsupervised:
+  knn_k: [5, 10, 20, 50]
+  metrics:
+    effective_rank: true
+    stable_rank: true
+    spectral_entropy: true
+    mutual_knn: true
+    hubness: true
+    neighborhood_stability: true      # with vs without background (no mild-augmentation embeddings exist)
+    dbcv: true
+    davies_bouldin: true
+    calinski_harabasz: true
+    cluster_distribution: true
+    distance_distribution: true

@@ -1,0 +1,10 @@
+model: aimv2-3B-patch14-448
+loader: aimv2
+splits: [1, 2, 3]
+pcts: [5]
+batch: 8
+n_px: 64
+tf32: true
+fm_emb: true
+so2: true
+out: /dados/home/moliveira/artifacts/coconut_fapesp/fm/aimv2_p5.jsonl

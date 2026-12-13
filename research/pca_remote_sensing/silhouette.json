@@ -1,0 +1,42 @@
+[
+ {
+  "model": "SPiFiL + Hybrid (c00004 f200)",
+  "dim": 1280,
+  "n": 841,
+  "pca_var": 0.34532541036605835,
+  "silhouette_kmeans_full": 0.16377133131027222,
+  "silhouette_kmeans_pca2": 0.37250059843063354,
+  "silhouette_kmeans_lda2_val": 0.3953426082302336,
+  "silhouette_kmeans_tsne2": 0.4469469487667084
+ },
+ {
+  "model": "DINOv2 giant",
+  "dim": 1536,
+  "n": 841,
+  "pca_var": 0.2501796782016754,
+  "silhouette_kmeans_full": 0.1702144742012024,
+  "silhouette_kmeans_pca2": 0.3959902226924896,
+  "silhouette_kmeans_lda2_val": 0.39397458278274666,
+  "silhouette_kmeans_tsne2": 0.6095184087753296
+ },
+ {
+  "model": "AIMv2 3B (Apple)",
+  "dim": 3072,
+  "n": 841,
+  "pca_var": 0.2572714388370514,
+  "silhouette_kmeans_full": 0.18006828427314758,
+  "silhouette_kmeans_pca2": 0.3872722089290619,
+  "silhouette_kmeans_lda2_val": 0.39985892954710006,
+  "silhouette_kmeans_tsne2": 0.5702832341194153
+ },
+ {
+  "model": "ResNet-50",
+  "dim": 2048,
+  "n": 841,
+  "pca_var": 0.2286393642425537,
+  "silhouette_kmeans_full": 0.053132712841033936,
+  "silhouette_kmeans_pca2": 0.35928377509117126,
+  "silhouette_kmeans_lda2_val": 0.38195357424666265,
+  "silhouette_kmeans_tsne2": 0.4198366701602936
+ }
+]

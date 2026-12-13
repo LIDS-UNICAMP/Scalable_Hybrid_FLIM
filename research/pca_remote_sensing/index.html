@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Embeddings remote_sensing</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, figure plate of a lab report
+   IDEA: three plates side by side, same axes language, same class colours
+   PICTURE: the three PCA scatters themselves
+   COLOUR and TYPE: white, ink, one mint field; Space Grotesk + Inter
+   LAYOUT: finding as title, ruled figure row, then the plates */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b10);--ink:light-dark(#0b0b10,#f2f2f2);--mint:light-dark(#b8f5d0,#123a26);--rule:light-dark(#ddd,#333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px);max-width:1340px;margin:auto}
+h2{font:500 22px/1.2 "Space Grotesk",sans-serif;margin:40px 0 16px}h2:first-child{margin-top:0}
+h1{font:700 clamp(28px,4vw,44px)/1.05 "Space Grotesk",sans-serif;text-wrap:balance;margin:0 0 12px}
+.lead{max-width:70ch;margin:0}
+.hero{background:var(--mint)}
+table{border-collapse:collapse;width:100%;margin-top:24px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;font-size:14px}
+.plates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+figure{margin:0}img{width:100%;height:auto;background:#fff;border-radius:6px}
+figcaption{font-size:14px;margin-top:6px}
+.note{font-size:14px;max-width:80ch}
+.scroll{overflow-x:auto}
+</style></head><body>
+<section class="hero"><div class="band">
+<h1>No t-SNE, DINOv2 e AIMv2 formam grupos bem mais limpos; SPiFiL + Hybrid fica no nível da ResNet-50</h1>
+<p class="lead">PCA, LDA e t-SNE dos embeddings de treino + validação (841 imagens, 14 classes, sem teste). Cada classe tem a mesma cor em todos os gráficos. Silhueta do k-means com k = 14: média ± desvio-padrão em 5 sementes (k-means e t-SNE).</p>
+<div class="scroll"><table>
+<thead><tr><th>Modelo</th><th>Dim</th><th>Cheio</th><th>PCA 2D</th><th>LDA 2D (val)</th><th>t-SNE 2D</th></tr></thead>
+<tbody>
+<tr><td>SPiFiL + Hybrid (c00004 f200, 1,9 mi params)</td><td>1280</td><td>0,171 ± 0,004</td><td>0,374 ± 0,003</td><td>0,398 ± 0,004</td><td>0,443 ± 0,006</td></tr>
+<tr><td>DINOv2 giant</td><td>1536</td><td>0,163 ± 0,003</td><td>0,398 ± 0,003</td><td>0,395 ± 0,009</td><td>0,609 ± 0,002</td></tr>
+<tr><td>AIMv2 3B (Apple)</td><td>3072</td><td>0,176 ± 0,003</td><td>0,380 ± 0,006</td><td>0,390 ± 0,008</td><td>0,570 ± 0,002</td></tr>
+<tr><td>ResNet-50 (só t-SNE)</td><td>2048</td><td>0,055 ± 0,005</td><td>0,363 ± 0,008</td><td>0,388 ± 0,004</td><td>0,430 ± 0,006</td></tr>
+</tbody></table></div>
+</div></section>
+<section class="band">
+<h2>t-SNE (perplexity 30)</h2>
+<div class="plates">
+<figure><img src="tSNE_SPiFiL__Hybrid.png" alt="t-SNE (perplexity 30) SPiFiL + Hybrid (MO-DEHB c00004, f200)"><figcaption>SPiFiL + Hybrid (MO-DEHB c00004, f200)</figcaption></figure>
+<figure><img src="tSNE_DINOv2_giant.png" alt="t-SNE (perplexity 30) DINOv2 giant, protocolo puro"><figcaption>DINOv2 giant, protocolo puro</figcaption></figure>
+<figure><img src="tSNE_AIMv2_3B.png" alt="t-SNE (perplexity 30) AIMv2 3B (Apple), protocolo puro"><figcaption>AIMv2 3B (Apple), protocolo puro</figcaption></figure>
+<figure><img src="tSNE_ResNet-50.png" alt="t-SNE ResNet-50"><figcaption>ResNet-50 (a1_in1k), protocolo puro</figcaption></figure>
+</div>
+<h2>LDA com shrinkage (ajustada no treino; claro = treino, borda = validação)</h2>
+<div class="plates">
+<figure><img src="LDA_SPiFiL__Hybrid.png" alt="LDA com shrinkage (ajustada no treino; claro = treino, borda = validação) SPiFiL + Hybrid (MO-DEHB c00004, f200)"><figcaption>SPiFiL + Hybrid (MO-DEHB c00004, f200)</figcaption></figure>
+<figure><img src="LDA_DINOv2_giant.png" alt="LDA com shrinkage (ajustada no treino; claro = treino, borda = validação) DINOv2 giant, protocolo puro"><figcaption>DINOv2 giant, protocolo puro</figcaption></figure>
+<figure><img src="LDA_AIMv2_3B.png" alt="LDA com shrinkage (ajustada no treino; claro = treino, borda = validação) AIMv2 3B (Apple), protocolo puro"><figcaption>AIMv2 3B (Apple), protocolo puro</figcaption></figure>
+</div>
+<h2>PCA</h2>
+<div class="plates">
+<figure><img src="SPiFiL__Hybrid.png" alt="PCA SPiFiL + Hybrid (MO-DEHB c00004, f200)"><figcaption>SPiFiL + Hybrid (MO-DEHB c00004, f200)</figcaption></figure>
+<figure><img src="DINOv2_giant.png" alt="PCA DINOv2 giant, protocolo puro"><figcaption>DINOv2 giant, protocolo puro</figcaption></figure>
+<figure><img src="AIMv2_3B.png" alt="PCA AIMv2 3B (Apple), protocolo puro"><figcaption>AIMv2 3B (Apple), protocolo puro</figcaption></figure>
+</div>
+<p class="note">Silhueta: k-means com k = 14, seed 42, distância euclidiana, calculada no espaço indicado. A LDA usa os rótulos de treino, então a silhueta dela é medida só na validação. Distâncias no t-SNE não são globais: a silhueta lá mede o quanto os grupos ficam visualmente separados. A silhueta vai de −1 a 1 (maior = clusters mais compactos e separados); valores no embedding inteiro são naturalmente baixos em alta dimensão e não se comparam com os 2D. A silhueta mede a coesão dos clusters do k-means, não a concordância com as classes verdadeiras. Embedding do Hybrid = head(encoder(x)) em CPU; os FMs usam os embeddings nativos já salvos.</p>
+</section>
+</body></html>
