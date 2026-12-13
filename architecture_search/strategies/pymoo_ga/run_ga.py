@@ -222,7 +222,7 @@ def _gen_stats(rows, ga_cfg):
     ok, out = _ok(rows), {}
     for m, lo in (("objective", True), *((k, d == "min") for k, d in ga_cfg["metrics"].items())):
         v = np.array([float(r[m]) for r in ok])
-        b, w = (v.min(), v.max()) if lo else (v.max(), v.min())
+        b, w = ((v.min(), v.max()) if lo else (v.max(), v.min())) if len(v) else (None, None)
         out.update({f"{m}_best": b, f"{m}_mean": v.mean(), f"{m}_worst": w, f"{m}_std": v.std()} if len(v)
                    else {f"{m}_{s}": None for s in ("best", "mean", "worst", "std")})
     return out
