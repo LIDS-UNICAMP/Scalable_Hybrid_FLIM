@@ -59,7 +59,7 @@ def finalize(base: dict, *, kappa: float, nonfinite: bool = False, aux_extra: Op
     loss = base.get("ssl_final_loss")
     if loss is not None and not math.isfinite(float(loss)):
         raise NonFiniteFitness(f"loss SSL final nao finita: {loss}")
-    q = quality_of(kappa)
+    q = base.get("quality") if kappa is None else quality_of(kappa)     # None: label-free, sem SVM
     aux = {k: base.get(k) for k in _AUX_FROM_BASE if k in base}
     aux["quality_legacy"] = base.get("quality")
     wk = base.get("wise_kappas") or {}
@@ -70,8 +70,8 @@ def finalize(base: dict, *, kappa: float, nonfinite: bool = False, aux_extra: Op
     col = base.get("collapse") or {}
     out = {k: v for k, v in base.items() if k not in ("quality_label_free", "fitness_macro_f1",
                                                        "fitness_balanced_acc", "wise_kappas", "metrics")}
-    out.update(quality=q, quality_raw=q, collapse_multiplier=1.0, fitness_kappa=float(kappa),
-               kappa_val_orig=float(kappa), fitness_version=VERSION,
+    out.update(quality=q, quality_raw=q, collapse_multiplier=1.0, fitness_kappa=None if kappa is None else float(kappa),
+               kappa_val_orig=None if kappa is None else float(kappa), fitness_version=VERSION,
                collapse_total=bool(col.get("total", False)), collapse_dimensional=bool(col.get("dimensional", False)),
                aux=aux)
     return out

@@ -214,3 +214,15 @@ def test_hevaluator_stamps_cov_if_it_ever_feeds_a_decision(monkeypatch):
     sigs = {FV.ruler_sig({"readout": r, "tta": 1, "solver": "libsvm", **st})
             for r in set(ev._readouts) for st in ev._svm_stamps}
     assert FV.ruler_sig({**ev.sv2}) in sigs and len(sigs) == 2
+
+
+def test_label_free_skips_svm_keeps_sig():
+    """search.fitness ativo: sem svm_kappa, kappa None passa finalize/check_decisions; assinatura inalterada."""
+    sv = FV.validate_eval({"svm_fitness": BASE_EV["svm_fitness"]}, label_free=True)
+    sp = FV.spec(sv, val_sha256="v", n_val=10, dataset="d", split=1)
+    assert FV.signature(sp) == FV.signature(FV.spec(FV.validate_eval(BASE_EV), val_sha256="v", n_val=10, dataset="d", split=1))
+    r = FV.finalize(_base_result(fitness_kappa=None), kappa=None)
+    assert r["kappa_val_orig"] is None and r["quality"] == 0.1
+    FV.check_decisions({**r, "decision_rulers": [], "n_svm_decisions": 0}, {**sp, "objectives": {"metrics": ["rankme"]}})
+    with pytest.raises(FV.RulerViolation):          # sem bloco label-free continua exigindo o carimbo
+        FV.check_decisions({**r, "decision_rulers": []}, sp)
