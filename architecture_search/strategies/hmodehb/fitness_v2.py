@@ -56,9 +56,9 @@ def _same(a, b) -> bool:
     return str(a).lower() == str(b).lower()
 
 
-def validate_eval(ev: dict) -> dict:
+def validate_eval(ev: dict, label_free: bool = False) -> dict:
     """Confere ``cfg["eval"]`` e devolve o bloco svm_fitness efetivo (v2). Erro em qualquer desvio."""
-    if (ev or {}).get("fitness_mode") != "svm_kappa":
+    if not label_free and (ev or {}).get("fitness_mode") != "svm_kappa":
         raise FitnessConfigError("fitness v2 exige eval.fitness_mode: svm_kappa")
     sv = dict((ev or {}).get("svm_fitness") or {})
     bad = {k: sv[k] for k, v in REQUIRED.items() if k in sv and not _same(sv[k], v)}
@@ -111,6 +111,8 @@ def check_decisions(result: dict, sp: dict) -> None:
     """Falha se alguma decisao deste resultado nao foi tomada pela regua de ``sp`` (ORIG-val)."""
     if result.get("status", "ok") != "ok":
         return
+    if sp.get("objectives") and result.get("kappa_val_orig") is None and not result.get("n_svm_decisions"):
+        return                          # label-free: selecao so por metricas de cluster, nenhuma decisao via SVM
     want = ruler_sig(sp)
     got = result.get("decision_rulers")
     if not got:

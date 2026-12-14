@@ -25,7 +25,7 @@ class EmbedDimError(FV.FitnessConfigError):
 
 class HEvaluator(RS.Evaluator):
     def __init__(self, cfg, out_dir):
-        self.sv2 = FV.validate_eval(cfg.get("eval") or {})
+        self.sv2 = FV.validate_eval(cfg.get("eval") or {}, label_free=bool((cfg.get("search") or {}).get("fitness")))
         if (cfg.get("data") or {}).get("val_max_samples") is not None:
             raise FV.FitnessConfigError("fitness v2 usa a validacao INTEIRA: data.val_max_samples deve ser null")
         super().__init__(cfg, out_dir)

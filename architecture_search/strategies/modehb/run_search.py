@@ -789,7 +789,7 @@ class Evaluator:
         q_raw = float(evaluator.quality(metrics))
         col = evaluator.collapse(metrics)
         fit_extra = {}
-        if ev.get("fitness_mode") == "svm_kappa":     # supervised quality; label-free = diagnostics
+        if ev.get("fitness_mode") == "svm_kappa" and not self.fit:     # supervised quality; with search.fitness no SVM per candidate
             sv = wise.get("sv") or self._svm_quality(encoder, head)
             fit_extra = {"fitness_mode": "svm_kappa", "quality_label_free": q_raw,
                          "fitness_kappa": float(sv["kappa"]), "fitness_macro_f1": float(sv["macro_f1"]),
