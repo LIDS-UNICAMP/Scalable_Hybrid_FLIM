@@ -18,7 +18,11 @@ Counts from the 05:17 UTC report (ham10000 with mask counted live on Odin). Dura
 
 ## Table 2: individuals generated per GA
 
-Evaluated (valid) / generations, cache hits excluded.
+Notation `A (B) / C`, e.g. `1161 (885) / 25` (rankme on eggs):
+
+- **A = 1161**: individuals (architectures) the GA generated and evaluated, cache hits excluded.
+- **B = 885**: of those, how many succeeded and got a metric score; the remaining 276 failed (error or out of memory).
+- **C = 25**: generations run (~46 individuals per generation).
 
 | GA | eggs | larvae | protozoan | coffee | coconut | ham10000 | ham10000_mask |
 |---|---|---|---|---|---|---|---|
