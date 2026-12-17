@@ -1,0 +1,3 @@
+dataset,scale,rankme,twonn_id,cluster_learnability,selfcluster,clid_derived,mutual_knn,b
+coffee,standardized,0.02294792577368421,0.0,-0.0350126866989722,0.0,0.0,0.0,0.3528997185955882
+coffee,original,0.012966392208064375,0.0,-0.6938396231067812,0.0,0.0,0.0,0.8956807826341362

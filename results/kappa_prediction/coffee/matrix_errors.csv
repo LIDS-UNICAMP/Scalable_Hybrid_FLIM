@@ -1,0 +1,3 @@
+dataset,N,p,model,metrics_selected,MAE,RMSE,R2_cv,R2_train,MAE_baseline,beats_baseline,unreliable
+coffee,575,6,all,"rankme,twonn_id,cluster_learnability,selfcluster,clid_derived,mutual_knn",0.08643431363692222,0.11090089737183832,0.15819431564006092,0.21155600617817227,0.09429600959193729,True,False
+coffee,575,6,selected,"rankme,cluster_learnability",0.08674427010260813,0.1103029100413618,0.1672480201053338,0.18563467858829807,0.09429600959193729,True,False

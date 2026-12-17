@@ -1,0 +1,27 @@
+# python -m evaluation.fitness_meta_analysis.kappa_prediction --config experiments/evaluation/kappa_prediction/gargantua/coffee_s0.yaml
+# Do label-free fitness metrics predict the TEST kappa of the original SVM? GA meta-fitness round, pct 100, split 1.
+steps: [kappa]
+strategy: ga                  # ga | modehb | hmodehb
+datasets: [coffee]
+seed: 42                      # GA run seed base (runs/meta_fitness/ga/*.yaml seeds.base) and sampling seed default
+out_root: artifacts/meta_fitness/kappa_prediction
+ga_yaml: experiments/architecture_search/search_spaces/ga.yaml
+dataset_config_dir: experiments/architecture_search/search_spaces
+ga:
+  path: "{root}/{metric}/{ds}/{ds}/pct_100/split_1/results.csv"
+  sources: [rankme, twonn_id, cluster_learnability, selfcluster, clid_derived, mutual_knn, multi_objective]
+  roots:
+    helminth_eggs: /data/home/moliveira/Scalable_Hybrid_FLIM/artifacts/meta_fitness/ga
+    helminth_larvae: /data/home/moliveira/Scalable_Hybrid_FLIM/artifacts/meta_fitness/ga
+    protozoan_cysts: /data/home/moliveira/Scalable_Hybrid_FLIM/artifacts/meta_fitness/ga
+    coffee: /home/moliveira/Scalable_Hybrid_FLIM/artifacts/meta_fitness/ga
+    coconut_trees: /home/moliveira/Scalable_Hybrid_FLIM/artifacts/meta_fitness/ga
+modehb:
+  metrics_csv: {}             # <dataset>: path of evaluation/clustering/post_search.py metrics.csv
+sample: {n: 600, seed: 42, bins: 5}
+k: 10                         # kNN of bg_stability (fitness.k of the GA runs)
+shard: {index: 0, count: 1}
+mininterval: 5
+wandb: {project: kappa_prediction, mode: online}
+svm_timeout_s: 900           # SVM fit+predict limit per model; past it: status svm_timeout, excluded
+min_kappa: 0.05  # exclude degenerate models (kappa <= 0.05), no imputation

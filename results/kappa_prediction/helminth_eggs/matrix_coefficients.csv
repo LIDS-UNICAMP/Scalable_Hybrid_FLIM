@@ -1,0 +1,3 @@
+dataset,scale,rankme,twonn_id,cluster_learnability,selfcluster,clid_derived,mutual_knn,bg_stability,b
+helminth_eggs,standardized,0.0,0.19662432258794085,0.0,0.0,0.0,0.07446065996946856,-0.03440669983872182,0.37913563095771696
+helminth_eggs,original,0.0,0.12934398489822674,0.0,0.0,0.0,1.5630061317192487,-0.23270094705197872,-1.1456000212350514
