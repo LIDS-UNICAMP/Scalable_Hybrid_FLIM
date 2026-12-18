@@ -84,7 +84,7 @@ def load_hconfig(arm: str, dataset: str, seed=None, overrides=(), base=BASE, arm
     cfg["search"]["objective_bounds"] = {"flops_lo": FV.FLOPS_BOUNDS[0], "flops_hi": FV.FLOPS_BOUNDS[1]}
     cfg["search"]["use_latency"] = False
     OR.check_masks(OR.parse(cfg["search"].get("fitness")), cfg["data"].get("dataset_config"))
-    FV.validate_eval(cfg["eval"])
+    FV.validate_eval(cfg.get("eval") or {}, label_free=bool(cfg["search"].get("fitness")))
     h.update(arm=arm, kind=f"h4_{arm}", id_prefix=f"{I.ID_PREFIX}-{arm}-")
     h["allow_drift"] = list(h.get("allow_drift") or [])
     cfg["hmodehb"] = h

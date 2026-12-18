@@ -1,0 +1,19 @@
+name: orbitalnet
+layout: organized
+root: ~/datasets/organized/orbitalnet
+images_dir: "{root}/orig"
+masks_dir: "{root}/label"
+split_json: "{root}/splits_incremental/split{split}/data_descriptor_perc{pct}.json"
+train_key: train
+eval:
+  source: validation
+pcts: [5, 1, 10, 25, 50, 75, 100]   # first pct feeds MO-DEHB/H-MODEHB; 5% = 4528 train (ham10000 scale)
+splits: [1, 2, 3]
+classes: {1: building, 2: no_building}
+n_classes: 2
+impurity_class: null
+paper_classes: [building, no_building]
+has_mask: true
+native_size: 500
+image_ext: png
+search_space_overrides: {}

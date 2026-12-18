@@ -31,6 +31,7 @@ from dataset_std.base import REGISTRY
 from dataset_std import aid, coconut_trees, fer2013, flowers, food101  # noqa: F401
 from dataset_std import medmnist, parasites_ref, remote_sensing        # noqa: F401
 from dataset_std import lfw                                              # noqa: F401
+from dataset_std import coffee                                           # noqa: F401
 from make_splits import make_splits
 
 

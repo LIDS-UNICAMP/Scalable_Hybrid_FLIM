@@ -1,7 +1,7 @@
 # python -m architecture_search.strategies.pymoo_ga.run_ga --config experiments/architecture_search/runs/meta_fitness/ga/helminth_eggs/selfcluster.yaml
 # Label-free fitness (single): unsupervised metric(s) + FLOPs; kappa only logged.
 yaml_s: [../../../../search_spaces/ga.yaml]
-run: {datasets: [helminth_eggs], pcts: [100], splits: [1], resume: false}
+run: {datasets: [helminth_eggs], pcts: [100], splits: [1], resume: true}
 seeds: {base: 42}
 fitness:
   mode: single

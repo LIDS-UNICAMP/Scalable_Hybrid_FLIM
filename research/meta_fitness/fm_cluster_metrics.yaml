@@ -1,0 +1,16 @@
+# python -m research.meta_fitness.fm_cluster_metrics --config research/meta_fitness/fm_cluster_metrics.yaml
+# Runs on jaci (GPU 0). k/seed as the meta-fitness searches (fitness.k default 10, seed 42). Validation only.
+gpu: 0
+seed: 42
+k: 10
+batch: 16
+fm_code: ~/exps/discovery_code
+fms: {DINOv2 giant: dinov2, AIMv2 3B: aimv2, I-JEPA ViT-g/16: ijepa}
+datasets:
+  ham10000: {root: ~/datasets/organized/ham10000, split_json: splits/split1_modehb.json, mask: "~/datasets/ham10000/masks/isic2018/{id}_segmentation.png"}
+  helminth_eggs: {root: ~/datasets/organized/helminth_eggs, split_json: splits/split1.json, mask: "{root}/label/{name}"}
+  helminth_larvae: {root: ~/datasets/organized/helminth_larvae, split_json: splits/split1.json, mask: "{root}/label/{name}"}
+  protozoan_cysts: {root: ~/datasets/organized/protozoan_cysts, split_json: splits/split1.json, mask: "{root}/label/{name}"}
+  coconut_trees: {root: ~/datasets/organized/coconut_trees, split_json: splits/split1.json}
+  coffee: {root: ~/datasets/organized/coffee, split_json: splits/split1.json}
+out: artifacts/meta_fitness_report/fm_cluster_metrics_raw.csv
